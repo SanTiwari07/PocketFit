@@ -74,8 +74,23 @@ export function CameraView({
   const [tilt, setTilt] = useState<number>()
   const [busy, setBusy] = useState(false)
   useEffect(() => {
+    if (error) return
     let alive = true
     let stream: MediaStream | undefined
+    const frame = video.current
+    const stop = () => {
+      alive = false
+      stream?.getTracks().forEach((track) => track.stop())
+      if (frame) frame.srcObject = null
+    }
+    const interrupted = () => {
+      if (!alive) return
+      stop()
+      setError('Camera stopped. Reopen it or choose a photo to continue.')
+    }
+    const onVisibility = () => {
+      if (document.hidden) interrupted()
+    }
     const open = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
         setError(
@@ -97,6 +112,9 @@ export function CameraView({
           return
         }
         stream = result
+        for (const track of stream.getVideoTracks()) {
+          track.addEventListener('ended', interrupted)
+        }
         video.current.srcObject = result
         await video.current.play()
       } catch (e) {
@@ -108,14 +126,18 @@ export function CameraView({
           )
       }
     }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', interrupted)
     void open()
     return () => {
-      alive = false
-      stream?.getTracks().forEach((t) => t.stop())
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', interrupted)
+      stream?.getVideoTracks().forEach((track) => track.removeEventListener('ended', interrupted))
+      if (alive) stop()
     }
-  }, [])
+  }, [error])
   useEffect(() => {
-    if (level !== 'active') return
+    if (level !== 'active' || error) return
     let seen = false
     const listener = (event: DeviceOrientationEvent) => {
       const result = tiltFromAngles(event.beta, event.gamma)
@@ -132,7 +154,7 @@ export function CameraView({
       window.removeEventListener('deviceorientation', listener)
       clearTimeout(timer)
     }
-  }, [level])
+  }, [level, error])
   const activateLevel = async () => {
     if (!window.DeviceOrientationEvent) {
       setLevel('missing')
@@ -208,7 +230,8 @@ export function CameraView({
                 if (!frame || busy) return
                 setBusy(true)
                 try {
-                  capture(await drawPhoto(frame, frame.videoWidth, frame.videoHeight), tilt)
+                  const next = await drawPhoto(frame, frame.videoWidth, frame.videoHeight)
+                  if (video.current === frame && frame.srcObject) capture(next, tilt)
                 } catch (e) {
                   setError(reason(e))
                 } finally {
