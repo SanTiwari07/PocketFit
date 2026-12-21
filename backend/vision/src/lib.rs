@@ -155,10 +155,23 @@ pub fn analyze(
             }
         }
     };
-    let garment = garment::segment(&preview, calibration.map(|p| p.corners));
-    let auto = garment
-        .as_ref()
-        .and_then(|g| landmarks::locate(&preview, &g.contour, calibration));
+    let mask_corners = calibration.map(|p| p.corners);
+    let locate = |g: &garment::Garment| landmarks::locate(&preview, &g.contour, calibration);
+    let mut garment = garment::segment(&preview, mask_corners, false);
+    let mut auto = garment.as_ref().and_then(locate);
+    if auto.is_some_and(|lines| !landmarks::consistent(lines, calibration)) {
+        // One bounded attempt to reconnect low-contrast fabric. Neither the
+        // original nor the retry may supply a cutout with contradictory lines.
+        warnings.push(
+            "The fabric pattern may break up the outline. Check the full garment and all points."
+                .into(),
+        );
+        garment = garment::segment(&preview, mask_corners, true);
+        auto = garment
+            .as_ref()
+            .and_then(locate)
+            .filter(|&lines| landmarks::consistent(lines, calibration));
+    }
     if let Some(warning) = garment.as_ref().and_then(|g| g.warning) {
         warnings.push(warning.to_string());
     }

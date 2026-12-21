@@ -236,3 +236,61 @@ pub(crate) fn locate(preview: &Preview, contour: &[Point], plane: Option<Plane>)
         sleeve: [right_shoulder.pixel, cuff.pixel],
     })
 }
+
+/// Check consistency between independent line estimates in the rectified
+/// plane. A pattern that blends into the table can leave one connected stripe
+/// instead of the torso. A tidy marker alone cannot expose this failure.
+pub(crate) fn consistent(lines: Lines, plane: Option<Plane>) -> bool {
+    let map = |pixel| plane.map_or(pixel, |p| p.metric(pixel));
+    let [a, b] = lines.chest.map(map);
+    let [c, d] = lines.shoulder.map(map);
+    let [neck, hem] = lines.length.map(map);
+    let chest = b.minus(a);
+    let shoulder = d.minus(c);
+    let width = chest.length();
+    let offset = c.plus(d).minus(a.plus(b)).times(0.5);
+    // Both transverse lines should be roughly parallel, centred on the
+    // same torso and transverse to length. Avoid a body-size assumption.
+    width > 0.0
+        && shoulder.length() > 0.0
+        && chest.unit().cross(shoulder.unit()).abs() < 0.25
+        && offset.dot(chest.unit()).abs() < 0.2 * width
+        && chest.unit().dot(hem.minus(neck).unit()).abs() < 0.30
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reject_skewed_or_offset_lines_on_a_fragmented_pattern() {
+        let lines = Lines {
+            chest: [[20., 30.], [80., 30.]],
+            shoulder: [[24., 12.], [76., 12.]],
+            length: [[55., 5.], [55., 92.]],
+            sleeve: [[76., 12.], [95., 30.]],
+        };
+        assert!(consistent(lines, None));
+        assert!(!consistent(
+            Lines {
+                shoulder: [[24., 6.], [76., 25.]],
+                ..lines
+            },
+            None
+        ));
+        assert!(!consistent(
+            Lines {
+                chest: [[22., 30.], [47., 30.]],
+                ..lines
+            },
+            None
+        ));
+        assert!(!consistent(
+            Lines {
+                length: [[55., 5.], [93., 86.]],
+                ..lines
+            },
+            None
+        ));
+    }
+}

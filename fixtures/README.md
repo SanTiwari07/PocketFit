@@ -13,3 +13,5 @@ For a manual check, choose the matching category and reference, then upload the 
 [ground-truth.json](ground-truth.json) gives the renderer settings, file hashes, ideal pixel points and unrounded metric truth. The no-target image retains the mathematical garment shape to check that missing scale actually triggers abstention. Do not enter these simulated dimensions in a physical study.
 
 Recreate the three rendered scenes from the repository root with `uv run --project evaluation --frozen python -m evaluation.scenes`. OpenCV JPEG builds can differ across platforms. A fresh run updates hashes to match its local files. See the [evaluation kit](../evaluation/README.md) for the independent benchmark.
+
+[striped-jacket.jpg](striped-jacket.jpg) is a separate regression fixture from [the first locked check](../evaluation/baseline/holdout/inputs.csv), shape-24, printed target, raised plane. The flat chest is 53.551 cm and the shoulder width 49.011 cm. It tests whether the scanner mistakes a single connected stripe for the whole body. Its original digest is in that input record.

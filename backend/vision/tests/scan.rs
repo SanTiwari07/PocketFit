@@ -235,6 +235,18 @@ fn a_wider_hem_does_not_push_the_shoulder_points_into_the_sleeves() {
 }
 
 #[test]
+fn fragmented_stripes_cannot_become_a_spurious_narrow_torso() {
+    let image = image::load_from_memory(include_bytes!("../../../fixtures/striped-jacket.jpg"))
+        .unwrap()
+        .into_rgb8();
+    let result = analyze(&image, "target", "jacket", None, None, None).unwrap();
+    assert_eq!(result.confidence, "low");
+    assert!(result.warnings.iter().any(|s| s.contains("fabric")));
+    assert!((result.measurements.chest.unwrap() - 53.551).abs() < 2.);
+    assert!((result.measurements.shoulder.unwrap() - 49.011).abs() < 2.);
+}
+
+#[test]
 fn low_cuffs_do_not_set_the_width_of_a_short_jacket() {
     let mut image = top();
     rect(&mut image, 46, 202, 29, 258, FABRIC);

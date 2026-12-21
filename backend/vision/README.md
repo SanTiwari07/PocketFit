@@ -38,6 +38,10 @@ The camera check assumes square pixels and a centred pinhole, similar to the [ca
 
 The error allowance uses the maximum of corner sensitivity error, mismatch times length, and half the disagreement with the marker’s constant scale if disagreement exceeds 15% of length. Placement and tilt are added afterwards. These are provisional safeguards. No lens parameters are fitted. Moving a line keeps other unchanged lines at their original allowance and leaves placeholder guides unmeasured.
 
+## Patterned garments
+
+A single stripe can resemble the torso if the intervening fabric blends into the table. In the rectified plane, the chest and shoulder directions must be nearly parallel (absolute unit cross product below 0.25), their centres must align within 20% of the chest width across the torso, and length must be nearly perpendicular to chest (absolute unit dot product below 0.30). A failed check triggers one attempt to reconnect low-contrast fabric. If both outlines fail, the scanner withholds automatic lines and the cutout. These checks catch some incomplete outlines. Asymmetric cuts can also fail them.
+
 ## Reproduce
 
 Run from the repository root.

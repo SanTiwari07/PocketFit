@@ -7,3 +7,7 @@ Use seed 0x5f8db80 from the commit establishing the earlier protocol. Generate 2
 Primary outcome is absolute chest-width error up to 2 cm divided by all 72 scheduled attempts. Secondary results include the rate of returned estimates, signed and absolute error on returns, margin containment, the other zones and condition-specific outcomes. There is no release threshold or post-hoc filtering.
 
 Run `uv run --project evaluation --frozen python -m evaluation.holdout` after building `pocketfit-vision` in release mode. The default report goes to the ignored `evaluation/private/holdout` directory. Record the input hashes and the executable and source fingerprints with the first results.
+
+## Subsequent version
+
+The [immutable first results](baseline/holdout/summary.csv) exposed the striped jacket failure. The release that checks consistency across garment lines requires fresh data. Run the same protocol with `--fresh` and seed 0x1bacb3a from the commit preserving that failure. This changes the dimensions, colours, pattern assignments and noise, keeping views and denominators fixed. Use the initial seed only for regression testing. Keep both frequencies and all failed readings.

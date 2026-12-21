@@ -18,10 +18,11 @@ from .scenes import REFERENCES, Scene
 
 # Derive the seed from the public commit that fixed the eight-cut protocol.
 SEED = int("5f8db80", 16)
+NEXT_SEED = int("1bacb3a", 16)
 
 
-def cases():
-    rng = random.Random(SEED)
+def cases(seed=SEED):
+    rng = random.Random(seed)
     for i in range(24):
         category = "top" if i % 4 < 2 else "jacket"
         chest = rng.uniform(42, 66)
@@ -48,16 +49,22 @@ def cases():
             tuple(rng.randint(25, 166) for _ in range(3)),
         )
         for reference in REFERENCES:
-            yield cut, tuple(VIEWS)[i // 4], Scene(category, reference, SEED + i, width=1440)
+            yield cut, tuple(VIEWS)[i // 4], Scene(category, reference, seed + i, width=1440)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=BINARY)
-    parser.add_argument("--output", type=Path, default=ROOT / "private" / "holdout")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--fresh", action="store_true", help="Use new dimensions after the striped-jacket fix"
+    )
     args = parser.parse_args()
+    args.output = args.output or ROOT / "private" / ("validation" if args.fresh else "holdout")
+    seed = NEXT_SEED if args.fresh else SEED
     cv2.setNumThreads(1)
     meta = _metadata(args.binary)
+    meta["generator_seed"] = seed
     for name in ("challenge.py", "holdout.py"):
         meta["source_sha256"]["evaluation/" + name] = hashlib.sha256(
             (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
@@ -66,7 +73,7 @@ def main():
     inputs = []
     with tempfile.TemporaryDirectory(prefix="pocketfit-") as folder, cli(args.binary) as call:
         path = Path(folder) / "sample.jpg"
-        for cut, condition, scene in cases():
+        for cut, condition, scene in cases(seed):
             sample = render(cut, condition, scene)
             if not math.isclose(sample.dimensions["chest"], cut.chest):
                 raise ValueError("Ground-truth width mismatch")

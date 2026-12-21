@@ -140,7 +140,11 @@ fn cutout(preview: &Preview, mask: &[u8], bounds: [usize; 4]) -> Option<String> 
     Some(format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg)))
 }
 
-pub(crate) fn segment(preview: &Preview, corners: Option<Corners>) -> Option<Garment> {
+pub(crate) fn segment(
+    preview: &Preview,
+    corners: Option<Corners>,
+    reconnect: bool,
+) -> Option<Garment> {
     let w = preview.width;
     let h = preview.height;
     let excluded = reference_mask(preview, corners);
@@ -157,7 +161,9 @@ pub(crate) fn segment(preview: &Preview, corners: Option<Corners>) -> Option<Gar
     let mut striped = false;
     // On a light table a striped top may appear as many disjoint parallel bands.
     // Try a larger closing only if the main region failed to collect most colour.
-    if regions.len() >= 4 && regions[1..].iter().map(Vec::len).sum::<usize>() > regions[0].len() / 2
+    if reconnect
+        || (regions.len() >= 4
+            && regions[1..].iter().map(Vec::len).sum::<usize>() > regions[0].len() / 2)
     {
         let weak = preview.noise.saturating_add(7).clamp(18, 36);
         let mut low_contrast = preview.edges();
