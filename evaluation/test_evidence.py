@@ -1,6 +1,8 @@
 """Check the published record against its raw rows, without running a live provider."""
 
 import csv
+import hashlib
+import json
 import math
 import unittest
 from collections import Counter, defaultdict
@@ -9,6 +11,8 @@ from pathlib import Path
 from statistics import mean
 
 from .benchmark import CONTROLS, METHODS, REPEATS, cases
+from .holdout import NEXT_SEED, SEED
+from .holdout import cases as holdout_cases
 from .metrics import ZONES
 from .scenes import REFERENCES
 from .stress import scenes
@@ -22,6 +26,58 @@ def rows(name):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_reports_use_one_detector_and_the_published_sources(self):
+        digests = set()
+        for group in ("", "stress", "challenge", "holdout", "validation"):
+            path = ROOT / "synthetic" / group / "run.json"
+            record = json.loads(path.read_text(encoding="utf-8"))
+            digests.add(record["binary_sha256"])
+            self.assertEqual(record["kind"], "synthetic")
+            for source, expected in record["source_sha256"].items():
+                content = (ROOT.parent / source).read_bytes().replace(b"\r\n", b"\n")
+                self.assertEqual(hashlib.sha256(content).hexdigest(), expected, source)
+        self.assertEqual(len(digests), 1)
+
+    def test_held_out_inputs_and_regression_fixture_are_distinct(self):
+        seen = set()
+        fixture = (ROOT.parent / "fixtures" / "striped-jacket.jpg").read_bytes()
+        for group, seed in (("holdout", SEED), ("validation", NEXT_SEED)):
+            samples = rows(group + "/inputs.csv")
+            expected = list(holdout_cases(seed))
+            self.assertEqual(len(samples), 72)
+            self.assertEqual(len({r["name"] for r in samples}), 24)
+            for row, (cut, condition, scene) in zip(samples, expected, strict=True):
+                self.assertEqual(row["name"], cut.name)
+                self.assertEqual(row["condition"], condition)
+                self.assertEqual(row["reference"], scene.reference)
+                self.assertEqual(float(row["chest"]), cut.chest)
+                self.assertEqual(int(row["seed"]), scene.seed)
+                self.assertNotIn(row["image_sha256"], seen)
+                seen.add(row["image_sha256"])
+            if group == "holdout":
+                self.assertIn(hashlib.sha256(fixture).hexdigest(), seen)
+
+    def test_summaries_count_all_scheduled_widths_and_abstentions(self):
+        for group, count in (("challenge", 144), ("holdout", 72), ("validation", 72)):
+            data = rows(group + "/observations.csv")
+            for zone in ZONES:
+                attempts = [r for r in data if r["zone"] == zone]
+                self.assertEqual(len(attempts), count)
+                self.assertEqual(
+                    len({(r["item"], r["condition"], r["reference"]) for r in attempts}), count
+                )
+                errors = [
+                    abs(float(r["estimate_cm"]) - float(r["truth_cm"]))
+                    for r in attempts
+                    if r["estimate_cm"]
+                ]
+                (summary,) = [r for r in rows(group + "/summary.csv") if r["zone"] == zone]
+                self.assertEqual(int(summary["attempted"]), count)
+                self.assertEqual(int(summary["measured"]), len(errors))
+                self.assertEqual(int(summary["failed"]), count - len(errors))
+                self.assertEqual(int(summary["within_2cm"]), sum(x <= 2 for x in errors))
+                self.assertAlmostEqual(float(summary["mae_cm"]), mean(errors), delta=0.001)
+
     def test_stress_cases_preserve_every_seed_and_refusal(self):
         trials = rows("stress/chest.csv")
         self.assertEqual([int(t["seed"]) for t in trials], [s.seed for s in scenes()])

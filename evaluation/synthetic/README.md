@@ -8,10 +8,10 @@ Recorded 2026-12-21 UTC · Windows AMD64 · Python 3.12.16 · NumPy 2.5.5 · Ope
 
 | Method | All four zones | Median ms | p95 ms |
 | --- | ---: | ---: | ---: |
-| automatic | 45/60 | 65.6 | 84.6 |
-| line edits | 47/60 | 61.9 | 79.2 |
-| jittered edits | 24/60 | 60.8 | 80.9 |
-| exact points | 46/60 | 61.2 | 80.2 |
+| automatic | 45/60 | 64.4 | 85.0 |
+| line edits | 47/60 | 61.8 | 79.6 |
+| jittered edits | 24/60 | 60.0 | 79.8 |
+| exact points | 46/60 | 59.3 | 80.4 |
 
 Milliseconds include file read, JPEG decode, analysis and local CLI communication after one warmup. They exclude rendering, web transport, user edits and try-on.
 

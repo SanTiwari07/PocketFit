@@ -13,6 +13,8 @@ cargo build --locked --manifest-path backend/Cargo.toml --release -p pocketfit-v
 uv run --project evaluation --frozen python -m evaluation.benchmark
 uv run --project evaluation --frozen python -m evaluation.stress
 uv run --project evaluation --frozen python -m evaluation.challenge
+uv run --project evaluation --frozen python -m evaluation.holdout
+uv run --project evaluation --frozen python -m evaluation.holdout --fresh
 uv run --project evaluation --frozen python -m unittest discover -s evaluation -t . -v
 uv run --project evaluation --frozen ruff check evaluation
 uv run --project evaluation --frozen ruff format --check evaluation
@@ -71,6 +73,23 @@ The [frozen protocol](challenge-protocol.md) covers 144 views, including cropped
 | Sleeve | 64/144 | 84/144 | 92/144 | 0.88 cm |
 
 The upper torso now bounds the shoulder search, low cuffs are separated from the hem and the central projection has an additional consistency check. Chest coverage increased by two readings and worst error fell from 11.88 cm to 5.88 cm. Only 5/24 wide-angle attempts met the 2 cm check. Use a primary lens, avoid optical distortion and verify with tape. Inspect [conditions](synthetic/challenge/by-condition.csv), [individual observations](synthetic/challenge/observations.csv) and [source digests](synthetic/challenge/run.json).
+
+### Two preregistered sets of 24 additional shapes
+
+The [first set](baseline/holdout/summary.csv) returned 46/72 chest widths. One striped jacket measured 16.20 cm against 53.551 cm. Its photograph is now a [regression fixture](../fixtures/striped-jacket.jpg). After adding checks between the shoulder, chest and length lines, that case returned 54.19 ± 6.77 cm. This [repeat on the same inputs](synthetic/holdout/summary.csv) is a development check. Its worst width error was still 5.31 cm.
+
+For the second set we froze the [protocol](holdout-protocol.md), generator and detector at [dbfefe7](https://github.com/SanTiwari07/PocketFit/commit/dbfefe7). Each of 24 new shapes appears with three markers, giving 72 attempts. Each shape uses one view condition. Views and shapes are therefore confounded. Treat marker comparisons as paired within each shape. A different seed reduces direct reuse, but the same renderer and design family limit independence.
+
+| Fresh synthetic set | Returned | Within 2 cm / scheduled | MAE on returns | Median | Maximum | In stated margin |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Flat chest | 45/72 | 38/72 | 0.90 cm | 0.50 cm | 4.15 cm | 41/45 |
+| Shoulder | 46/72 | 40/72 | 1.21 cm | 0.56 cm | 8.57 cm | 43/46 |
+| Length | 50/72 | 47/72 | 0.85 cm | 0.73 cm | 5.78 cm | 49/50 |
+| Sleeve | 43/72 | 38/72 | 1.07 cm | 0.67 cm | 4.38 cm | 41/43 |
+
+Of the 45 chest returns, seven were more than 2 cm from the simulated width. Four missed the provisional margin. Only 1/12 wide-angle views reached the 2 cm goal. Each of A4 and the printed target reached it in 16/24 trials and the small card in 6/24. These proportions include all scheduled views. Use a normal lens, check scale and replace doubtful lines with tape readings.
+
+Inspect [inputs](synthetic/validation/inputs.csv), [all observations](synthetic/validation/observations.csv), [aggregates](synthetic/validation/summary.csv), [markers](synthetic/validation/by-marker.csv), [conditions](synthetic/validation/by-condition.csv) and [checksums](synthetic/validation/run.json). The integrity tests check every group’s denominators, source digests and fixture separation. After changing the scanner, archive the original results and register another seed before claiming an independent run.
 
 ## Future physical study
 

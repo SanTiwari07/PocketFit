@@ -1,0 +1,25 @@
+{
+  "kind": "synthetic",
+  "recorded_utc": "2026-12-21T05:29:46+00:00",
+  "platform": "Windows AMD64",
+  "python": "3.12.16",
+  "numpy": "2.5.5",
+  "opencv": "5.1.0",
+  "binary_sha256": "29d0d69cf549c7b6051bfe8b4f694188db0c23a6c53f3d06335620c5145b1186",
+  "source_sha256": {
+    "backend/vision/src/garment.rs": "03ec420c6952d9d772c8ba7f7f3c91b2e1cc61e73c0c19b054157ce563cca222",
+    "backend/vision/src/geometry.rs": "a974585106232827f4ae879cdd493e3783a4a114abc390ddf193b70a90a26a25",
+    "backend/vision/src/landmarks.rs": "4dc2cec1244db7e2157eec6a1831e61e903d7ccf9cd190acb676a3d7efa51aaa",
+    "backend/vision/src/lib.rs": "8b6485a1afc2b2956f3d2a0b3b70f3655f5fc46671729ffa074054a99e1f9abd",
+    "backend/vision/src/main.rs": "4ab15fac77947ab8b223edf470c24ce44cfd4d535c0509b26c92ecf7869c6724",
+    "backend/vision/src/mask.rs": "62dc272cd7c2bbe2cbe73f60aa2524567e60538c71724302aa04319f0d531ebf",
+    "backend/vision/src/reference.rs": "e054d3daf6a620ce9a5e0f441cec2125b2cb61cfc566306e119e88e03dd46bea",
+    "backend/vision/Cargo.toml": "df7152f295396a57e1eb9017692e6af88dcf94fdf4ef3f295494738f812bd0e3",
+    "evaluation/benchmark.py": "83021718e68dcde08495459b41e82b70a1aa31f3e9b4533760655b8546fbc59b",
+    "evaluation/scenes.py": "a094ef93546215cabff6f4673122a87ab7d3d90da1a4a182c2479189dd8ff3b9",
+    "evaluation/metrics.py": "f5c977de17bd8cc468e6d3282a4c5e8e0478901c3541071fd527c34df4175dfa",
+    "evaluation/challenge.py": "a1db82cf57d248884f4ae68880b060179ad544a903c9ff0a817a2c27d96b2d2e",
+    "evaluation/holdout.py": "edb992cc55f741690da5300cc5bfe89daeb5b263a31cb3070ffed671c318f60e"
+  },
+  "generator_seed": 29018938
+}

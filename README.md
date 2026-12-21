@@ -54,6 +54,8 @@ Only a reviewed garment photo goes to the scanner. In-memory scans expire after 
 
 ## Evidence and limits
 
+**Latest synthetic check.** We froze the scanner before testing [24 new simulated cuts with three markers each](evaluation/synthetic/validation/summary.csv). Of 72 chest measurements attempted, **38 were within 2 cm**, seven missed by more and 27 produced no reading. Mean absolute error among the 45 returns was 0.90 cm, with a maximum of 4.15 cm. Only one of twelve wide-angle attempts passed. These results describe rendered scenes. Use a tape before relying on a number in a shop.
+
 In the [synthetic study](evaluation/synthetic/README.md), automatic flat chest width was available in 45 of 60 views. Mean absolute error on those 45 was 0.48 cm. Of all 60 attempts, 43 were within 2 cm. All 30 invalid-reference controls withheld measurements. A [separate stress test](evaluation/synthetic/stress/summary.csv) found only 1 of 32 small-card attempts within 2 cm. Prefer A4 or the printed target.
 
 Those runs used two silhouettes. A further [eight-cut challenge](evaluation/challenge-protocol.md) exposed problems with cropped jackets and flared hems. After changes to the scanner, [85 of 144 widths](evaluation/synthetic/challenge/summary.csv) met the same 2 cm check, including only 5 of 24 distorted views. These are development cases. There is no field accuracy, demographic performance, return reduction or live latency claim. The [physical protocol](evaluation/README.md) is ready for independent tape comparisons. Sample clothing, profiles and portraits are synthetic. Profile values were assigned separately from appearance.
