@@ -110,7 +110,9 @@ export function Item({ item }: { item: SavedItem }) {
         </div>
       </div>
       <Verdict fit={item.fit} />
-      {item.preview && <GeneratedImage src={item.preview} cached />}
+      {item.preview && (
+        <GeneratedImage src={item.preview} source="saved" fit={item.fit} kind={item.kind} />
+      )}
       <p className="fine">
         This comparison uses the {item.kind === 'body' ? 'body measurements' : 'favourite garment'}{' '}
         from the day you saved it.

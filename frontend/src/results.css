@@ -250,6 +250,26 @@
   color: var(--subtle);
   text-align: center;
 }
+.guidance-zones {
+  font-size: 15px;
+  margin: 14px 0;
+}
+.guidance-zones > div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.guidance-zones dd {
+  margin: 0;
+  text-align: right;
+}
+.guidance-zones dd span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
 .empty {
   text-align: center;
   padding: 50px 20px 60px;
