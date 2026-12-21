@@ -1,0 +1,87 @@
+[
+  {
+    "section": "The market",
+    "title": "No fitting room.\nTwo good shirts.",
+    "note": "Which one is worth taking home? PocketFit compares each find with a shirt you already wear."
+  },
+  {
+    "section": "The favourite",
+    "title": "Start with a shirt\nyou trust.",
+    "note": "Lay it flat. Measure across the chest just below the sleeves. Here we use an example width of 52 cm."
+  },
+  {
+    "section": "The profile",
+    "title": "Keep the choice\nin your hands.",
+    "note": "Save the measurements in this browser. The fit check works without a portrait."
+  },
+  {
+    "section": "The first find",
+    "title": "Give the photo\na scale.",
+    "note": "Lay the top flat beside a checked marker. A plain A4 sheet also works. Keep the camera directly overhead."
+  },
+  {
+    "section": "The crop",
+    "title": "Keep the edges\nin view.",
+    "note": "Confirm both the garment and the entire marker are visible. The scanner receives only the crop you accept."
+  },
+  {
+    "section": "The reference",
+    "title": "Four corners\nset the scale.",
+    "note": "Rust maps the rectangle to a 15 × 10 cm plane. A tilted surface or a badly printed marker can still throw it off."
+  },
+  {
+    "section": "The seams",
+    "title": "Check where\nthe line ends.",
+    "note": "Move a point and apply the edit. PocketFit recalculates the distance and its margin without spending a preview credit."
+  },
+  {
+    "section": "The first check",
+    "title": "A close call\nneeds a tape.",
+    "note": "The possible difference crosses a boundary. Check the chest before deciding."
+  },
+  {
+    "section": "A second reading",
+    "title": "Replace one\nuncertain value.",
+    "note": "For this rehearsal, enter a simulated tape width of 53 cm. The other readings keep their photo estimates."
+  },
+  {
+    "section": "The comparison",
+    "title": "One centimetre\nmore room.",
+    "note": "53 cm across versus 52 cm across. With both tape allowances, the difference is between 0 and 2 cm."
+  },
+  {
+    "section": "The look",
+    "title": "Style is a\nseparate question.",
+    "note": "This is the local demo. Clothsy access is pending. No portrait is sent and no try-on image is generated."
+  },
+  {
+    "section": "The shortlist",
+    "title": "Remember the\nshirt and stall.",
+    "note": "Save the measurements and note. Choose separately whether to include a garment image on this device."
+  },
+  {
+    "section": "The second find",
+    "title": "Same shopper.\nDifferent cut.",
+    "note": "Repeat the scan with a striped tee. Keep the same favourite shirt as the reference for both checks."
+  },
+  {
+    "section": "The second check",
+    "title": "Read the width\nbefore the label.",
+    "note": "Look at the range as well as the centre. Inspect the points or use a tape if the answer is uncertain."
+  },
+  {
+    "section": "The decision",
+    "title": "Compare the\ntwo finds.",
+    "note": "Flip the order and inspect each difference. Saved measurements are available offline."
+  },
+  {
+    "section": "The evidence",
+    "title": "38 of 72 within\n2 centimetres.",
+    "note": "On 24 new synthetic cuts with three markers each, seven widths missed by more and 27 had no reading. Physical accuracy is unverified."
+  },
+  {
+    "section": "Team Peach",
+    "title": "See the look.\nCheck the fit.",
+    "note": "PocketFit by Sanskar Tiwari and Shambhavi Patil. Live Clothsy verification and field testing are still ahead."
+  }
+]
