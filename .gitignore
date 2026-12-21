@@ -5,6 +5,7 @@
 /pasted-text*.txt
 /tmp/
 /private/
+.data/
 /evaluation/private/
 /video/recordings/
 /video/exports/

@@ -1,0 +1,377 @@
+//! One asynchronous job per session and normalized photo pair. No uploads in mock mode.
+
+use crate::{
+    Shared,
+    config::{Config, Mode},
+    error::{ApiResult, Problem},
+    forms::{Form, Upload},
+    images::Photo,
+    provider::{self, Clothsy},
+    quota::{Ledger, Outcome},
+    session::{Entry, MEDIA_TTL, Owner, Store},
+};
+use axum::{
+    Extension, Json,
+    body::Bytes,
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use serde::Serialize;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::time::Duration;
+use tokio::{
+    sync::oneshot,
+    time::{Instant, timeout},
+};
+use uuid::Uuid;
+
+const JOB_LIMIT: Duration = Duration::from_secs(120);
+const MAX_JOBS: usize = 20;
+
+pub struct Engine {
+    pub client: Clothsy,
+    pub ledger: Ledger,
+}
+
+impl Engine {
+    pub fn new(config: &Config) -> ApiResult<Self> {
+        Ok(Self {
+            client: Clothsy::new(&config.key)?,
+            ledger: Ledger::init(&config.data_dir)?,
+        })
+    }
+}
+
+pub struct Prepared {
+    pub category: &'static str,
+    pub person: Bytes,
+    pub garment: Bytes,
+}
+
+impl Prepared {
+    fn fingerprint(&self) -> [u8; 32] {
+        let mut hash = Sha256::new();
+        hash.update(self.category);
+        hash.update(Sha256::digest(&self.person));
+        hash.update(Sha256::digest(&self.garment));
+        hash.finalize().into()
+    }
+}
+
+#[derive(Serialize, Default, Clone)]
+pub struct Timing {
+    pub upload_ms: Option<u128>,
+    pub provider_ms: Option<u128>,
+    pub total_ms: Option<u128>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct Job {
+    id: String,
+    status: &'static str,
+    mode: &'static str,
+    image: Option<String>,
+    code: Option<&'static str>,
+    message: Option<String>,
+    timing: Timing,
+}
+
+pub struct Preview {
+    response: Job,
+    photo: Option<Photo>,
+    fingerprint: Option<[u8; 32]>,
+    cache: bool,
+    // Dropped on explicit deletion, expiry or completion. The task listens for closure.
+    stop: Option<oneshot::Sender<()>>,
+}
+
+fn previous(
+    store: &mut Store,
+    owner: Owner,
+    fingerprint: [u8; 32],
+    cache: bool,
+    start: Instant,
+) -> Option<Job> {
+    for entry in store.jobs.iter_mut().rev() {
+        let item = &mut entry.item;
+        if entry.owner != owner
+            || item.fingerprint != Some(fingerprint)
+            || entry.expires <= Instant::now()
+        {
+            continue;
+        }
+        let mut job = item.response.clone();
+        if job.status == "pending" {
+            // Duplicates cannot silently extend the original consent.
+            item.cache &= cache;
+            return Some(job);
+        }
+        if job.status == "failed" {
+            // Only ambiguous or paid-but-unavailable failures retain the fingerprint.
+            return Some(job);
+        }
+        if item.cache && item.photo.is_some() {
+            // An earlier opt-in already covers this result. A later opt-out must
+            // never trigger a second provider call or extend retention.
+            if !cache {
+                item.cache = false;
+                item.fingerprint = None;
+                entry.expires = entry.expires.min(Instant::now() + JOB_LIMIT);
+            }
+            job.mode = "cached";
+            job.timing = Timing {
+                total_ms: Some(start.elapsed().as_millis()),
+                ..Timing::default()
+            };
+            return Some(job);
+        }
+    }
+    None
+}
+
+pub async fn create(
+    State(app): State<Shared>,
+    Extension(owner): Extension<Owner>,
+    body: Upload,
+) -> ApiResult<(StatusCode, Json<Job>)> {
+    let start = Instant::now();
+    let mut form = Form::read(
+        body,
+        &["person", "garment"],
+        &["category", "consent", "cache", "access_code"],
+    )
+    .await?;
+    let live = match app.config.mode {
+        Mode::Mock => false,
+        Mode::Unavailable => return Err(Problem::unavailable()),
+        Mode::Live => {
+            let code = form.get("access_code").unwrap_or("");
+            app.store
+                .lock()
+                .await
+                .preview_failures
+                .verify(|| app.config.can_preview(code))?;
+            true
+        }
+    };
+    let category = form.category()?;
+    let cache = match form.get("cache") {
+        Some("true") => true,
+        None | Some("false") => false,
+        _ => return Err(Problem::invalid()),
+    };
+    let garment = form.take("garment").ok_or_else(Problem::invalid)?;
+    let person = form.take("person");
+    if live != person.is_some() {
+        return Err(Problem::invalid());
+    }
+    let input = app
+        .process(move || {
+            let garment = garment.for_provider()?;
+            let person = person
+                .map(Photo::for_provider)
+                .transpose()?
+                .unwrap_or_default();
+            Ok(Prepared {
+                category,
+                person,
+                garment,
+            })
+        })
+        .await?;
+    let hash = input.fingerprint();
+    let mut store = app.store.lock().await;
+    store.check(owner)?;
+    if let Some(job) = previous(&mut store, owner, hash, cache, start) {
+        return Ok((StatusCode::OK, Json(job)));
+    }
+    // Two active jobs at 2.5 s between provider polls stay below 60 polls/minute.
+    if live && store.jobs.iter().filter(|e| e.item.stop.is_some()).count() >= 2 {
+        return Err(Problem::busy());
+    }
+    if store.jobs.len() >= MAX_JOBS {
+        let pos = store
+            .jobs
+            .iter()
+            .position(|e| e.item.stop.is_none() && e.item.fingerprint.is_none());
+        if let Some(index) = pos {
+            store.jobs.remove(index);
+        } else {
+            return Err(Problem::busy());
+        }
+    }
+    if live {
+        store.record_start(owner)?;
+    }
+    let id = Uuid::new_v4().to_string();
+    let job = Job {
+        id: id.clone(),
+        status: "pending",
+        mode: if live { "live" } else { "mock" },
+        image: None,
+        code: None,
+        message: None,
+        timing: Timing::default(),
+    };
+    let (tx, stop) = oneshot::channel();
+    store.jobs.push_back(Entry {
+        id: id.clone(),
+        owner,
+        expires: Instant::now() + MEDIA_TTL,
+        item: Preview {
+            response: job.clone(),
+            photo: None,
+            fingerprint: Some(hash),
+            cache,
+            stop: Some(tx),
+        },
+    });
+    drop(store);
+    tokio::spawn(async move {
+        run(app, owner, id, input, stop, start).await;
+    });
+    Ok((StatusCode::ACCEPTED, Json(job)))
+}
+
+async fn run(
+    app: Shared,
+    owner: Owner,
+    id: String,
+    input: Prepared,
+    mut stop: oneshot::Receiver<()>,
+    start: Instant,
+) {
+    let mut timing = Timing::default();
+    let mut outcome = Outcome::Released;
+    let result = if let Some(engine) = app.engine.as_ref() {
+        let preflight = engine
+            .ledger
+            .reserve(app.config.pool, engine.client.balance());
+        match preflight.await {
+            Err(error) => Err(error),
+            Ok(reservation) => {
+                let result = tokio::select! {
+                    biased;
+                    _ = &mut stop => Err(Problem::missing()),
+                    response = timeout(JOB_LIMIT, engine.client.preview(input, &mut timing, &mut outcome)) =>
+                        response.unwrap_or_else(|_|Err(provider::timeout())),
+                };
+                // A failure to write here leaves the original hold counted against the limit.
+                if engine.ledger.settle(reservation, outcome).await.is_err() {
+                    eprintln!("Preview settlement unavailable. Reservation remains held.");
+                }
+                match result {
+                    Ok(photo) => {
+                        app.process(move || {
+                            // Verify pixels, then retain the unmodified original and its provenance metadata.
+                            photo.decode()?;
+                            Ok(Some(photo))
+                        })
+                        .await
+                    }
+                    Err(error) => Err(error),
+                }
+            }
+        }
+    } else {
+        Ok(None)
+    };
+    let mut store = app.store.lock().await;
+    let Some(record) = store
+        .jobs
+        .iter_mut()
+        .find(|e| e.owner == owner && e.id == id)
+    else {
+        return;
+    };
+    let preview = &mut record.item;
+    let job = &mut preview.response;
+    timing.total_ms = Some(start.elapsed().as_millis());
+    job.timing = timing;
+    preview.stop = None;
+    record.expires = Instant::now()
+        + if preview.cache || result.is_err() {
+            MEDIA_TTL
+        } else {
+            JOB_LIMIT
+        };
+    match result {
+        Ok(Some(photo)) => {
+            job.status = "success";
+            job.image = Some(format!("/api/tryon/{id}/image"));
+            preview.photo = Some(photo);
+            if !preview.cache {
+                preview.fingerprint = None;
+            }
+        }
+        Ok(None) => {
+            job.status = "success";
+            job.message = Some(
+                "Mock preview only. No photo went to Clothsy and no try-on was generated."
+                    .to_owned(),
+            );
+            preview.fingerprint = None;
+        }
+        Err(error) => {
+            job.status = "failed";
+            job.code = Some(error.code);
+            job.message = Some(match outcome {
+                Outcome::Uncertain => format!("{} Credit status is unconfirmed. Do not resubmit.", error.message),
+                Outcome::Spent => "The provider completed this preview, but the image is unavailable. Do not resubmit.".into(),
+                Outcome::Released => {
+                    preview.fingerprint = None;
+                    error.message.into_owned()
+                }
+            });
+        }
+    }
+}
+
+pub async fn status(
+    State(app): State<Shared>,
+    Extension(owner): Extension<Owner>,
+    Path(id): Path<String>,
+) -> ApiResult<Json<Job>> {
+    let store = app.store.lock().await;
+    let record = store
+        .jobs
+        .iter()
+        .find(|e| e.owner == owner && e.id == id && e.expires > Instant::now())
+        .ok_or_else(Problem::missing)?;
+    Ok(Json(record.item.response.clone()))
+}
+
+pub async fn image(
+    State(app): State<Shared>,
+    Extension(owner): Extension<Owner>,
+    Path(id): Path<String>,
+) -> ApiResult<Response> {
+    let store = app.store.lock().await;
+    let photo = store
+        .jobs
+        .iter()
+        .find(|e| e.owner == owner && e.id == id && e.expires > Instant::now())
+        .and_then(|e| e.item.photo.as_ref())
+        .ok_or_else(Problem::missing)?;
+    Ok(([(header::CONTENT_TYPE, photo.mime)], photo.bytes.clone()).into_response())
+}
+
+pub async fn quota(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Json<Value>> {
+    let token = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .unwrap_or("");
+    app.store
+        .lock()
+        .await
+        .admin_failures
+        .verify(|| app.config.can_admin(token))?;
+    let engine = app.engine.as_ref().ok_or_else(Problem::unavailable)?;
+    let balances = engine.ledger.balances().await?;
+    Ok(Json(
+        json!({"active_pool":app.config.pool, "pools":balances}),
+    ))
+}

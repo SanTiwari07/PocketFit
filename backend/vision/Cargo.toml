@@ -1,0 +1,12 @@
+[package]
+name = "pocketfit-vision"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Local calibration and flat garment measurements for PocketFit"
+
+[dependencies]
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
