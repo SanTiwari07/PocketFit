@@ -1,0 +1,23 @@
+{
+  "name": "PocketFit · Check the fit",
+  "short_name": "PocketFit",
+  "description": "Measure a flat top, check it against your measurements and compare pieces in your closet.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf9f4",
+  "theme_color": "#115642",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
