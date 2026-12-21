@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="834" viewBox="0 0 1100 834" role="img" aria-labelledby="title description">
+  <title id="title">How a PocketFit check moves through the system</title>
+  <desc id="description">The browser sends a reviewed crop to the Rust service. It returns editable lines in centimetres. The fit calculation has no image dependency. A distinct opt-in route checks a private allowance before sending two images to Clothsy. A preview cannot change the fit calculation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
+      <path d="M1 1 7 4 1 7" fill="none" stroke="#115642" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text {font-family:'DM Sans',Arial,sans-serif;font-size:21px;fill:#18221d}
+      .head {font-size:30px;font-weight:700;letter-spacing:-.5px}
+      .kicker {font-size:18px;font-weight:700;letter-spacing:2px;fill:#115642}
+      .minor {font-size:20px;fill:#475a4f}
+      .edge {stroke:#115642;stroke-width:3;fill:none;marker-end:url(#arrow)}
+      .both {marker-start:url(#arrow)}
+      .rule {stroke:#bdcdc2;stroke-width:2}
+      .gate {fill:#80500f}
+    </style>
+  </defs>
+  <rect width="1100" height="834" rx="22" fill="#fbfaf6"/>
+  <rect x="8" y="8" width="1084" height="162" fill="#e5f0e9" rx="20"/>
+  <text class="kicker" x="36" y="46">ON THIS DEVICE</text>
+  <text class="head" x="36" y="90">Browser</text>
+  <text class="minor" x="36" y="130">React · TypeScript</text>
+  <path class="rule" d="M280 35v106M717 35v106"/>
+  <text x="312" y="58" font-weight="700">Capture and review</text>
+  <text x="312" y="96">Crop · marker · points · tape</text>
+  <text x="312" y="130">Show ranges and warnings</text>
+  <text x="749" y="58" font-weight="700">Local storage</text>
+  <text x="749" y="96">Profile and saved items</text>
+  <text x="749" y="130">Offline shell and examples</text>
+  <path class="edge both" d="M95 186v77"/>
+  <path class="edge both" d="M568 186v77"/>
+  <text class="minor" x="121" y="218">Accepted crop or edit</text>
+  <text class="minor" x="121" y="246">Lines and margins back</text>
+  <text class="minor" x="594" y="218">Comparable measurements in cm</text>
+  <text class="minor" x="594" y="246">Verdict and reasons back</text>
+  <rect x="8" y="279" width="1084" height="345" rx="20" fill="#ffffff" stroke="#a9bcb1" stroke-width="2"/>
+  <text class="kicker" x="36" y="321">SAME ORIGIN  /  ONE RUST PROCESS</text>
+  <path class="rule" d="M36 343H1064M536 367V475M36 497H1064"/>
+  <text class="head" x="36" y="389">Measurement</text>
+  <text x="36" y="427">Reference → plane → seams</text>
+  <text class="minor" x="36" y="461">In-memory scan · up to 10 minutes</text>
+  <text class="head" x="568" y="389">Fit rules</text>
+  <text x="568" y="427">Body ease or favourite garment</text>
+  <text class="minor" x="568" y="461">Intervals · missing zones · remeasure</text>
+  <text class="kicker gate" x="36" y="537">OPTIONAL STYLE REQUEST</text>
+  <text x="36" y="576">Separate consent and access code</text>
+  <text class="minor" x="36" y="605">Private session · duplicate check</text>
+  <path class="edge" d="M424 567h99"/>
+  <text x="568" y="557" font-weight="700">Live gateway · key on server</text>
+  <text class="minor" x="568" y="590">SQLite allowance · bounded jobs and cache</text>
+  <path class="edge both" d="M570 640v78" stroke-dasharray="7 6"/>
+  <text class="minor" x="30" y="670">Two approved images out</text>
+  <text class="minor" x="30" y="701">Labelled preview and timing back</text>
+  <text class="kicker gate" x="603" y="688">INACTIVE IN THE LOCAL DEMO</text>
+  <rect x="8" y="733" width="1084" height="93" rx="20" fill="#115642"/>
+  <text x="36" y="790" class="head" style="fill:#fff">Clothsy</text>
+  <text x="249" y="788" style="fill:#fff">Upload → create once → poll → fetch private result</text>
+</svg>
