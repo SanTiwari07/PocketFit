@@ -1,0 +1,16 @@
+# Clothsy developer interface
+
+Checked 21 December 2026 against the [introduction](https://clothsyai.fabricvton.com/docs/api), [quickstart](https://clothsyai.fabricvton.com/docs/api/quickstart) and linked reference. **VERIFIED** as documentation. **UNVERIFIED** against a team key. No personal data belongs in tests.
+
+## Normal flow
+
+1. Use server-side Bearer authentication against https://api.clothsyai.fabricvton.com/api/v1. [GET /account](https://clothsyai.fabricvton.com/docs/api/endpoints/account) reports credits and scope. Confirm the assigned event allowance before a live attempt. The ordinary 20-credit onboarding offer is separate from the [100 per event team](https://hackthefashion-global-26.devpost.com/).
+2. For two approved files send separate [POST /images](https://clothsyai.fabricvton.com/docs/api/endpoints/upload-image) multipart requests with field file. Accept JPEG or PNG, at most 4 MB each. Expect HTTP 201 with id and expiresAt. Each account-bound opaque id lasts 24 hours. No public URL inputs in PocketFit.
+3. [POST /tryons](https://clothsyai.fabricvton.com/docs/api/endpoints/create-try-on) takes personImageId, garmentImageId, consent=true and optional title of up to 120 characters. Use a new Idempotency-Key of 8–128 permitted characters per operation and reuse it on any safe retry. A new job yields HTTP 202, id and pending. Category is a title hint. No physical dimensions or guaranteed categories in this contract.
+4. [GET /tryons/{id}](https://clothsyai.fabricvton.com/docs/api/endpoints/get-try-on) every 2–3 s until success with resultUrl or failed, even on HTTP 200. Limit attempts. Result links live 24 hours and anyone with one can view it. Keep them private. Retain original bytes with [provenance metadata and visible label](https://clothsyai.fabricvton.com/docs/api/ai-label). Use asynchronous jobs to avoid the [sync endpoint](https://clothsyai.fabricvton.com/docs/api/endpoints/create-try-on-sync) falling back to polling.
+
+## Limits and privacy
+
+[Error guide](https://clothsyai.fabricvton.com/docs/api/errors) lists 30 uploads and 12 starts per minute per account. It quotes 600 polls per account and 30 per job per minute while the status endpoint quotes 60 per account. Apply the tighter rate and honour Retry-After. A finished preview uses one credit. A confirmed failed job is refunded. Hold an uncertain reservation until reconciled. Distinguish invalid credentials (401), empty pool (402), consent (403), oversized input (413), rejected photo (422), rate limit (429) and temporary provider error (5xx). Never blindly replay a create.
+
+The [image guide](https://clothsyai.fabricvton.com/docs/api/images) says standalone uploads can remain 35 days. The [developer terms §5](https://clothsyai.fabricvton.com/tos) and [privacy policy](https://clothsyai.fabricvton.com/privacy) describe a separate 90-day review copy of the person, garment and result from 28 November 2026. Tell users both before sending anything. Expiration of a URL does not imply deletion. Only authorized adults, explicit consent and rights for both images. Local deletion cannot erase provider copies. Contact the provider for early deletion. Confirm actual retention, limits and issued-key expiry before launch.
