@@ -43,6 +43,7 @@ export async function inDemo(run) {
     )
   )
     throw Error('Demo port is occupied')
+  const started = performance.now()
   const server = spawn(
     resolve(
       '../backend/target/release/pocketfit-server' + (process.platform === 'win32' ? '.exe' : ''),
@@ -71,18 +72,19 @@ export async function inDemo(run) {
       server.once('error', fail)
     })
     await boot
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 500; i++) {
       if (server.exitCode !== null) throw Error('Build the release server first')
       const status = await fetch(url + '/api/health').then(
         (r) => r.json(),
         () => null,
       )
       if (status?.tryon_mode === 'mock') {
+        const startupMs = performance.now() - started
         browser = await chromium.launch()
-        await run(browser)
+        await run(browser, { startupMs, pid: server.pid })
         return
       }
-      await delay(100)
+      await delay(10)
     }
     throw Error('Could not verify mock mode')
   } finally {

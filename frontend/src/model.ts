@@ -1,3 +1,4 @@
+import readings from './sample-readings.json'
 export const zones = ['chest', 'shoulder', 'length', 'sleeve'] as const
 export type Zone = (typeof zones)[number]
 export type Unit = 'cm' | 'in'
@@ -129,24 +130,12 @@ export const samples = {
   camp: {
     name: 'Linen camp shirt',
     alt: 'Rust linen short-sleeve camp shirt laid flat',
-    width: 53.12,
-    length: 74.46,
-    chest: 0.543,
-    start: 0.209,
-    end: 0.785,
-    top: 0.11,
-    hem: 0.918,
+    ...readings.camp,
   },
   stripe: {
     name: 'Breton tee',
     alt: 'Navy and cream striped cotton T-shirt laid flat',
-    width: 49.22,
-    length: 71.43,
-    chest: 0.505,
-    start: 0.185,
-    end: 0.797,
-    top: 0.066,
-    hem: 0.954,
+    ...readings.stripe,
   },
 }
 export type SampleId = keyof typeof samples

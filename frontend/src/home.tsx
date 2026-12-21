@@ -47,6 +47,8 @@ function SampleStage({ id, change }: { id: SampleId; change: (id: SampleId) => v
   const { sample, unit } = useApp()
   const current = samples[id]
   const other = id === 'camp' ? 'stripe' : 'camp'
+  const { chestLine, lengthLine } = current
+  const middle = (line: number[][], axis: number) => (line[0][axis] + line[1][axis]) / 20 + '%'
   return (
     <figure className="stage" aria-label="Example garment scan">
       <button type="button" className="stage-image" onClick={() => sample(id)}>
@@ -67,23 +69,16 @@ function SampleStage({ id, change }: { id: SampleId; change: (id: SampleId) => v
         </span>
         <span className="stage-overlay">
           <svg viewBox="0 0 1000 1000" className="stage-lines" aria-hidden="true">
-            <path
-              d={`M ${current.start * 1000} ${current.chest * 1000} H ${current.end * 1000} M 656 ${current.top * 1000} V ${current.hem * 1000}`}
-            />
-            {[
-              [current.start, current.chest],
-              [current.end, current.chest],
-              [0.656, current.top],
-              [0.656, current.hem],
-            ].map(([x, y]) => (
-              <circle key={x + '-' + y} cx={x * 1000} cy={y * 1000} r="9" />
+            <path d={`M ${chestLine.join(' L ')} M ${lengthLine.join(' L ')}`} />
+            {[...chestLine, ...lengthLine].map(([x, y]) => (
+              <circle key={x + '-' + y} cx={x} cy={y} r="9" />
             ))}
           </svg>
-          <span className="stage-dim chest" style={{ top: current.chest * 100 + '%' }}>
+          <span className="stage-dim chest" style={{ top: middle(chestLine, 1) }}>
             <span className="sr-only">Flat chest width </span>
             {distance(current.width, unit)}
           </span>
-          <span className="stage-dim long">
+          <span className="stage-dim long" style={{ left: middle(lengthLine, 0) }}>
             <span className="sr-only">Length </span>
             {distance(current.length, unit)}
           </span>

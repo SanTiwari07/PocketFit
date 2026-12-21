@@ -91,6 +91,19 @@ Of the 45 chest returns, seven were more than 2 cm from the simulated width. Fou
 
 Inspect [inputs](synthetic/validation/inputs.csv), [all observations](synthetic/validation/observations.csv), [aggregates](synthetic/validation/summary.csv), [markers](synthetic/validation/by-marker.csv), [conditions](synthetic/validation/by-condition.csv) and [checksums](synthetic/validation/run.json). The integrity tests check every group’s denominators, source digests and fixture separation. After changing the scanner, archive the original results and register another seed before claiming an independent run.
 
+## Local runtime
+
+From `frontend`, after building the production client and release server and installing Playwright Chromium, run `npm run benchmark`. It writes a private copy and starts and stops three mock servers. Close other tasks using port 46319. [Raw timing record](runtime.json) · [Measurement code](../frontend/scripts/performance.mjs).
+
+| Median of five local trials, ms | Empty browser storage | Warm reload under service worker |
+| --- | ---: | ---: |
+| First contentful paint | 48 | 32 |
+| Ready, including fonts, images and two frames | 142 | 98 |
+
+After the warm load, click to sample editor took 217.1 ms and click to fit took 83.3 ms. The corresponding HTTP medians were 105 and 2 ms. In one emulated slow trial (120 ms latency, 1.6 Mbit/s down, 750 kbit/s up), cold readiness took 2,219 ms and click to editor took 5,165.6 ms. A slow connection matters when sending a photo. On Windows x64, server launch to successful health poll took 18.1–31.4 ms across three processes. The last process peaked at 52.3 MiB working set, excluding the browser.
+
+These are local Chromium 161 touch-emulation runs on a Core i7-13650HX at a 390 × 844 CSS pixel viewport. Actual phones, HTTPS over a cellular network, hosting spin-up and live provider time remain unmeasured.
+
 ## Future physical study
 
 Use an ordinary tape with checked markings. Get permission to place and photograph the item. Exclude people, sensitive information and visible IDs. Start with tops and jackets. The original goal of 12 garments, three reference types and a separate 6–10 adult study is a target only. Trousers, dresses and body-estimation studies require their own definitions and validation. Never enroll anyone without adult consent. These forms collect garment data only.

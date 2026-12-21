@@ -169,7 +169,7 @@ export function Capture() {
               </div>
               <p>
                 Place the reference <b>beside</b> the garment with a small gap. Use a contrasting
-                surface. Shoot straight down with the entire top and all four corners in view.
+                surface. Shoot straight down at 1× with the entire top and all four corners in view.
               </p>
               <span className="fine inline">
                 <ShieldCheck />

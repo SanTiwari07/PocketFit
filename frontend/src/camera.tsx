@@ -151,8 +151,8 @@ export function CameraView({
   return (
     <Modal title="Line up your shot" close={close} wide>
       <p>
-        Keep all four target corners and the entire garment in frame. Hold the phone parallel to the
-        table.
+        Keep the whole garment and four reference corners in frame. Use the main lens at 1× and hold
+        the phone parallel to the table.
       </p>
       {!error && (
         <div className="camera">
