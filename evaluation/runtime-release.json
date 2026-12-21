@@ -1,0 +1,136 @@
+{
+  "recorded_utc": "2026-12-21T05:54:08.487Z",
+  "platform": "win32 x64",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "node": "v26.13.0",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "description": "Local Chromium, touch emulation, synthetic camp shirt, no provider. Cold and warm refer to browser storage. Ready includes image decode, fonts and two frames. All durations in ms.",
+  "service_worker": "pocketfit-4c3c93df457b240a",
+  "launches_ms": [
+    23.8,
+    18.2,
+    19.9
+  ],
+  "runs": [
+    {
+      "throttled": false,
+      "cold": {
+        "ready_ms": 2477,
+        "first_contentful_paint_ms": 0,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 96,
+        "first_contentful_paint_ms": 64,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 217.1,
+      "click_to_fit_ms": 81.8,
+      "http_ms": {
+        "/api/garment/measure": 103,
+        "/api/fit": 2
+      }
+    },
+    {
+      "throttled": false,
+      "cold": {
+        "ready_ms": 136,
+        "first_contentful_paint_ms": 44,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 99,
+        "first_contentful_paint_ms": 60,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 215.6,
+      "click_to_fit_ms": 83.7,
+      "http_ms": {
+        "/api/garment/measure": 101,
+        "/api/fit": 3
+      }
+    },
+    {
+      "throttled": false,
+      "cold": {
+        "ready_ms": 143,
+        "first_contentful_paint_ms": 52,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 98,
+        "first_contentful_paint_ms": 32,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 233,
+      "click_to_fit_ms": 100,
+      "http_ms": {
+        "/api/garment/measure": 123,
+        "/api/fit": 3
+      }
+    },
+    {
+      "throttled": false,
+      "cold": {
+        "ready_ms": 139,
+        "first_contentful_paint_ms": 44,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 96,
+        "first_contentful_paint_ms": 68,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 217.2,
+      "click_to_fit_ms": 82.5,
+      "http_ms": {
+        "/api/garment/measure": 103,
+        "/api/fit": 2
+      }
+    },
+    {
+      "throttled": false,
+      "cold": {
+        "ready_ms": 137,
+        "first_contentful_paint_ms": 40,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 98,
+        "first_contentful_paint_ms": 60,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 215.8,
+      "click_to_fit_ms": 83.6,
+      "http_ms": {
+        "/api/garment/measure": 102,
+        "/api/fit": 3
+      }
+    },
+    {
+      "throttled": true,
+      "cold": {
+        "ready_ms": 2220,
+        "first_contentful_paint_ms": 2068,
+        "document_from_worker": false
+      },
+      "warm": {
+        "ready_ms": 98,
+        "first_contentful_paint_ms": 60,
+        "document_from_worker": true
+      },
+      "click_to_editor_ms": 5166.8,
+      "click_to_fit_ms": 232.7,
+      "http_ms": {
+        "/api/garment/measure": 5052,
+        "/api/fit": 155
+      }
+    }
+  ],
+  "chromium": "161.0.8219.4",
+  "throttle": "120 ms latency, 1.6 Mbit/s down, 750 kbit/s up. Browser emulation only.",
+  "rust_peak_working_set_mib": 52
+}
