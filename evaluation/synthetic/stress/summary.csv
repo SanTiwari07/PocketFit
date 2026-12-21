@@ -1,0 +1,4 @@
+reference,attempted,measured,failed,failed_pct,mae_cm,median_ae_cm,max_ae_cm,bias_cm,within_2cm,within_2cm_pct,intervals,covered,repeat_groups,repeat_sd_cm
+target,32,29,3,9.375,0.907,0.69,3.39,-0.649,25,78.125,29,27,0,
+card,32,14,18,56.25,3.313,3.15,6.29,-0.553,2,6.25,14,12,0,
+a4,32,21,11,34.375,0.341,0.24,1.26,-0.144,21,65.625,21,21,0,

@@ -1,0 +1,22 @@
+[project]
+name = "pocketfit-evaluation"
+version = "0.1.0"
+description = "Offline measurement fixtures and independent validation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "opencv-python-headless==5.1.0.95",
+]
+
+[dependency-groups]
+dev = ["ruff==0.17.8"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

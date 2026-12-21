@@ -1,0 +1,13 @@
+actual,selected,method,has_corners,any_estimate,truth_cm,estimated_chest_cm,absolute_error_cm,confidence,warnings,rejected
+target,card,automatic,False,False,52.0,,,low,1,False
+target,card,exact_points,False,False,52.0,,,,0,True
+target,a4,automatic,False,False,52.0,,,low,1,False
+target,a4,exact_points,False,False,52.0,,,,0,True
+card,target,automatic,False,False,52.0,,,low,1,False
+card,target,exact_points,False,False,52.0,,,,0,True
+card,a4,automatic,False,False,52.0,,,low,1,False
+card,a4,exact_points,False,False,52.0,,,,0,True
+a4,target,automatic,False,False,52.0,,,low,1,False
+a4,target,exact_points,False,False,52.0,,,,0,True
+a4,card,automatic,False,False,52.0,,,low,1,False
+a4,card,exact_points,False,False,52.0,,,,0,True

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 794 1123" role="img" aria-labelledby="title desc">
+  <title id="title">PocketFit garment measurement record</title>
+  <desc id="desc">Blank printable A4 record with garment measurement definitions, duplicate tape readings and three automatic and reviewed scan pairs. No personal details.</desc>
+  <defs>
+    <g id="checkbox"><rect x="0" y="-11" width="11" height="11" rx="1" fill="none" stroke="#405c53"/></g>
+    <g id="run">
+      <rect x="38" width="718" height="45" fill="#f4f7f5"/>
+      <path d="M38 0H756 M38 45H756 M38 90H756 M126 0V90 M216 0V90 M306 0V90 M396 0V90 M486 0V90 M549 0V90 M621 0V90 M676 0V90" fill="none" stroke="#adbbb6"/>
+      <text x="62" y="27">Auto</text><text x="62" y="72">Edit</text>
+      <g fill="#66766f" text-anchor="middle">
+        <text x="171" y="27">±</text><text x="261" y="27">±</text><text x="351" y="27">±</text><text x="441" y="27">±</text>
+        <text x="171" y="72">±</text><text x="261" y="72">±</text><text x="351" y="72">±</text><text x="441" y="72">±</text>
+        <text x="585" y="27">/</text><text x="585" y="72">/</text>
+      </g>
+    </g>
+  </defs>
+  <rect width="794" height="1123" fill="#fff"/>
+  <g font-family="Arial, sans-serif" font-size="13.5" fill="#163c34">
+    <text x="38" y="52" font-size="22" font-weight="bold">PocketFit</text>
+    <text x="756" y="52" text-anchor="end" letter-spacing="1.6" font-size="12">TEAM PEACH   /   FIELD STUDY</text>
+    <path d="M38 68H756" stroke="#163c34" stroke-width="2"/>
+    <text x="38" y="109" font-size="30" font-weight="bold">Flat garment record</text>
+    <text x="38" y="136">Use codes only. One garment, device, reference and condition per sheet. Record each scheduled pair.</text>
+    <g fill="#455e56" font-weight="bold" font-size="12">
+      <text x="38" y="177">Garment ID</text><text x="207" y="177">Device</text><text x="347" y="177">Category</text>
+      <text x="511" y="177">Split</text><text x="38" y="220">Condition</text>
+      <text x="286" y="220">Reference</text><text x="548" y="220">Build</text>
+    </g>
+    <path d="M115 178H188 M252 178H328 M587 221H756" stroke="#738981"/>
+    <text x="412" y="177">Top / Jacket</text><text x="552" y="177">Calibration / Holdout</text>
+    <text x="108" y="220">Controlled / Stall</text><text x="358" y="220">Target / Card / A4</text>
+    <use href="#checkbox" x="38" y="258"/><text x="57" y="258">Permission given</text>
+    <use href="#checkbox" x="222" y="258"/><text x="241" y="258">Clear, flat garment</text>
+    <use href="#checkbox" x="403" y="258"/><text x="422" y="258">Scale verified</text>
+    <use href="#checkbox" x="567" y="258"/><text x="586" y="258">No people or IDs</text>
+    <path d="M38 278H756" stroke="#adbbb6"/>
+    <text x="38" y="309" font-size="18" font-weight="bold">Tape readings in centimetres</text>
+    <text x="38" y="334">Measure twice without stretching. If readings differ by over 0.5 cm, check landmarks and repeat both.</text>
+    <g fill="none" stroke="#3a6b5d" stroke-width="1.5" stroke-linejoin="round">
+      <path fill="#e8efec" d="M124 365L92 376L49 418L70 440L98 427V533H210V427L238 440L259 418L216 376L184 365Q154 393 124 365Z"/>
+      <path d="M92 376L98 427 M216 376L210 427 M98 524H210"/>
+      <path stroke="#9d4d2f" stroke-width="2.5" d="M98 433H210 M92 376H216 M184 365V533 M216 376L259 418"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold" font-size="14" fill="#873e26">
+      <text x="144" y="426">A</text><text x="152" y="362">B</text>
+      <text x="194" y="489">C</text><text x="250" y="388">D</text>
+    </g>
+    <g font-size="12" font-weight="bold">
+      <text x="294" y="365">Dimension</text><text x="604" y="365">Tape 1</text><text x="690" y="365">Tape 2</text>
+    </g>
+    <path d="M286 375H756 M286 415H756 M286 455H756 M286 495H756 M286 535H756 M580 375V535 M668 375V535" fill="none" stroke="#adbbb6"/>
+    <text x="294" y="400">A   Chest, flat just below armpits</text>
+    <text x="294" y="440">B   Shoulder seam to seam</text>
+    <text x="294" y="480">C   High shoulder at neck to hem</text>
+    <text x="294" y="520">D   Shoulder seam to outer cuff</text>
+    <path d="M38 570H169 M626 570H756" fill="none" stroke="#738981" stroke-dasharray="6 5"/>
+    <text x="397" y="575" text-anchor="middle" font-size="12" font-weight="bold">Fold here to hide the tape readings from the scan reviewer</text>
+    <text x="38" y="618" font-size="18" font-weight="bold">Independent capture pairs</text>
+    <text x="38" y="644">Copy the displayed value ± its reported half-width in cm. Leave missing values blank. Never enter tape.</text>
+    <rect x="38" y="664" width="718" height="36" fill="#163c34"/>
+    <g text-anchor="middle" font-weight="bold" fill="#fff" font-size="12">
+      <text x="82" y="687">Repeat</text><text x="171" y="687">Chest</text><text x="261" y="687">Shoulder</text>
+      <text x="351" y="687">Length</text><text x="441" y="687">Sleeve</text><text x="517" y="687">ms</text>
+      <text x="585" y="687">M / C</text><text x="648" y="687">Conf.</text><text x="716" y="687">Outcome</text>
+    </g>
+    <use href="#run" y="700"/><use href="#run" y="790"/><use href="#run" y="880"/>
+    <g font-weight="bold"><text x="45" y="727">1</text><text x="45" y="817">2</text><text x="45" y="907">3</text></g>
+    <g font-size="12.5">
+      <text x="38" y="999">M / C   Marker correct / cutout usable (Y, N or ?).  Conf.   Low, medium or high.  ms   Time for that step only.</text>
+      <text x="38" y="1024">Outcomes   OK, partial, no marker, bad outline, rejected, error, aborted or not run. Keep every failed attempt.</text>
+      <text x="38" y="1049">Reposition the garment for each repeat. Use a blank, measured reference beside it. No money or ID cards.</text>
+    </g>
+    <path d="M38 1068H756" stroke="#adbbb6"/>
+    <text x="38" y="1091" font-size="12">Keep this sheet private. Transfer coded measurements to your study folder.</text>
+    <text x="756" y="1091" font-size="12" text-anchor="end">A4   /   1 of 1</text>
+  </g>
+</svg>
