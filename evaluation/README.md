@@ -12,6 +12,7 @@ Run from the repository root with Rust, Python 3.12 and uv available. The Rust l
 cargo build --locked --manifest-path backend/Cargo.toml --release -p pocketfit-vision
 uv run --project evaluation --frozen python -m evaluation.benchmark
 uv run --project evaluation --frozen python -m evaluation.stress
+uv run --project evaluation --frozen python -m evaluation.challenge
 uv run --project evaluation --frozen python -m unittest discover -s evaluation -t . -v
 uv run --project evaluation --frozen ruff check evaluation
 uv run --project evaluation --frozen ruff format --check evaluation
@@ -51,12 +52,25 @@ The [stress script](stress.py) replays 96 synthetic development cases using the 
 | Marker | Flat chest returned | Within 2 cm / scheduled | MAE on returned widths | Worst error | Interval hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Printed target | 29/32 | 25/32 | 0.91 cm | 3.39 cm | 27/29 |
-| Blank card | 14/32 | 2/32 | 3.31 cm | 6.29 cm | 12/14 |
+| Blank card | 10/32 | 1/32 | 3.33 cm | 6.29 cm | 9/10 |
 | A4 | 21/32 | 21/32 | 0.34 cm | 1.26 cm | 21/21 |
 
-The small card was particularly sensitive. Only two scheduled captures produced a flat width within 2 cm. A rotated A4 sheet can touch the jacket in this renderer. In six cases its leftmost corner crossed the 28 cm torso edge, and all six attempts returned no chest value. Keep a gap between the garment and rectangle when capturing a photo.
+The small card was particularly sensitive. Only one scheduled capture produced a flat width within 2 cm. A rotated A4 sheet can touch the jacket in this renderer. In six cases its leftmost corner crossed the 28 cm torso edge, and all six attempts returned no chest value. Keep a gap between the garment and rectangle when capturing a photo.
 
 See [all seeds and outcomes](synthetic/stress/chest.csv), [summary](synthetic/stress/summary.csv) and [build metadata](synthetic/stress/run.json). The command writes to `evaluation/private/stress/`. Use `--output evaluation/synthetic/stress` only when refreshing the published record.
+
+### Eight further garment cuts
+
+The [frozen protocol](challenge-protocol.md) covers 144 views, including cropped bodies, flared hems and patterned fabric. View [the first run](baseline/README.md) before reading the [revised results](synthetic/challenge/summary.csv). These cases informed the revised scanner. The first and revised runs use the same inputs, so their difference measures behaviour on known examples. Both lack physical validation.
+
+| Zone | First within 2 cm | Revised within 2 cm | Revised returned | Revised MAE on returns |
+|---|---|---|---|---|
+| Flat chest | 80/144 | 85/144 | 96/144 | 0.93 cm |
+| Shoulder | 67/144 | 90/144 | 101/144 | 1.02 cm |
+| Length | 60/144 | 98/144 | 108/144 | 0.91 cm |
+| Sleeve | 64/144 | 84/144 | 92/144 | 0.88 cm |
+
+The upper torso now bounds the shoulder search, low cuffs are separated from the hem and the central projection has an additional consistency check. Chest coverage increased by two readings and worst error fell from 11.88 cm to 5.88 cm. Only 5/24 wide-angle attempts met the 2 cm check. Use a primary lens, avoid optical distortion and verify with tape. Inspect [conditions](synthetic/challenge/by-condition.csv), [individual observations](synthetic/challenge/observations.csv) and [source digests](synthetic/challenge/run.json).
 
 ## Future physical study
 

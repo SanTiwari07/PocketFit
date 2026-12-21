@@ -8,27 +8,27 @@ Recorded 2026-12-21 UTC · Windows AMD64 · Python 3.12.16 · NumPy 2.5.5 · Ope
 
 | Method | All four zones | Median ms | p95 ms |
 | --- | ---: | ---: | ---: |
-| automatic | 49/60 | 62.4 | 81.5 |
-| line edits | 51/60 | 58.2 | 77.6 |
-| jittered edits | 33/60 | 56.9 | 77.8 |
-| exact points | 46/60 | 57.0 | 77.2 |
+| automatic | 45/60 | 65.6 | 84.6 |
+| line edits | 47/60 | 61.9 | 79.2 |
+| jittered edits | 24/60 | 60.8 | 80.9 |
+| exact points | 46/60 | 61.2 | 80.2 |
 
 Milliseconds include file read, JPEG decode, analysis and local CLI communication after one warmup. They exclude rendering, web transport, user edits and try-on.
 
 | Method | Zone | Measured | MAE cm | Median cm | Worst cm | Within 2 cm / scheduled |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| automatic | chest | 49/60 | 0.69 | 0.42 | 3.93 | 43/60 |
-| automatic | shoulder | 51/60 | 0.67 | 0.44 | 3.55 | 49/60 |
-| automatic | length | 55/60 | 0.74 | 0.51 | 2.64 | 51/60 |
-| automatic | sleeve | 55/60 | 0.58 | 0.44 | 2.29 | 53/60 |
-| line edits | chest | 51/60 | 0.76 | 0.45 | 3.51 | 46/60 |
-| line edits | shoulder | 52/60 | 0.73 | 0.43 | 3.55 | 47/60 |
-| line edits | length | 55/60 | 1.03 | 0.88 | 3.19 | 48/60 |
-| line edits | sleeve | 55/60 | 0.52 | 0.31 | 1.67 | 55/60 |
-| jittered edits | chest | 35/60 | 1.61 | 1.63 | 3.98 | 23/60 |
-| jittered edits | shoulder | 35/60 | 1.51 | 1.38 | 3.85 | 24/60 |
-| jittered edits | length | 37/60 | 1.66 | 1.20 | 7.20 | 27/60 |
-| jittered edits | sleeve | 39/60 | 1.40 | 0.97 | 6.18 | 31/60 |
+| automatic | chest | 45/60 | 0.48 | 0.38 | 2.07 | 43/60 |
+| automatic | shoulder | 47/60 | 0.54 | 0.36 | 2.13 | 45/60 |
+| automatic | length | 51/60 | 0.65 | 0.48 | 2.64 | 49/60 |
+| automatic | sleeve | 51/60 | 0.45 | 0.15 | 2.29 | 49/60 |
+| line edits | chest | 47/60 | 0.57 | 0.43 | 2.16 | 46/60 |
+| line edits | shoulder | 48/60 | 0.57 | 0.42 | 2.70 | 46/60 |
+| line edits | length | 51/60 | 0.99 | 0.85 | 3.19 | 46/60 |
+| line edits | sleeve | 51/60 | 0.51 | 0.29 | 1.67 | 51/60 |
+| jittered edits | chest | 24/60 | 1.37 | 1.59 | 3.14 | 18/60 |
+| jittered edits | shoulder | 24/60 | 1.34 | 1.07 | 3.61 | 19/60 |
+| jittered edits | length | 26/60 | 1.49 | 1.25 | 7.20 | 20/60 |
+| jittered edits | sleeve | 26/60 | 1.07 | 0.79 | 3.30 | 22/60 |
 | exact points | chest | 46/60 | 0.00 | 0.00 | 0.00 | 46/60 |
 | exact points | shoulder | 49/60 | 0.00 | 0.00 | 0.00 | 49/60 |
 | exact points | length | 49/60 | 0.00 | 0.00 | 0.00 | 49/60 |
@@ -42,8 +42,8 @@ Automatic results supplied corners in 59/60 cases. 59/60 were within 3 px corner
 
 | Marker | Automatic readings | Within 2 cm / scheduled | MAE cm | Worst cm | Interval hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Printed target | 20/20 | 16/20 | 0.80 | 2.13 | 20/20 |
-| Blank card | 9/20 | 7/20 | 1.50 | 3.93 | 9/9 |
+| Printed target | 18/20 | 16/20 | 0.66 | 2.07 | 18/18 |
+| Blank card | 7/20 | 7/20 | 0.82 | 1.40 | 7/7 |
 | A4 sheet | 20/20 | 20/20 | 0.21 | 0.42 | 20/20 |
 
 An interval hit means the displayed range contains the true flat width. This count evaluates a heuristic range for this renderer.

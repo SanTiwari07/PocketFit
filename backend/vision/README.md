@@ -30,6 +30,14 @@ The reported half-width is a **provisional error budget**. It combines that sens
 
 The system withholds projective measurements for references below 50 px on the short side when projection varies appreciably across the image or the phone reports over 6° tilt. It also withholds a line when estimated scale error exceeds 8 cm or the larger of 2 cm and 18% of its length. A null dimension means the user should review the points, retake with a larger reference or enter a tape measurement. None of these checks detect all folds, lens distortion or off-plane placement.
 
+## Additional checks after the eight-cut challenge
+
+Sleeve cuffs can hang below a short torso. The orientation pass estimates a supporting line at the centre, follows the connected hem and ignores separated cuffs. The shoulder search is then recentered on the underarms. This avoids using flared hem width to locate shoulder seams. A descending collar edge must precede the shoulder slope before the high point is lowered. [Original failures](../../evaluation/baseline/README.md) and [updated results](../../evaluation/synthetic/challenge/summary.csv) use the same synthetic designs.
+
+The camera check assumes square pixels and a centred pinhole, similar to the [calibration model](https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html). At the optical centre, two directions parallel and perpendicular to the inverse homography’s depth gradient should remain orthogonal on the plane. The parallel one has an extra depth component and should be at least as long. The implementation combines the normalized dot product and any relative shortening by Euclidean norm. It skips this check for negligible gradients. Above 2% it warns, above 4% it withholds readings. Cropping can displace the principal point. This check can both miss distortion and reject good photos.
+
+The error allowance uses the maximum of corner sensitivity error, mismatch times length, and half the disagreement with the marker’s constant scale if disagreement exceeds 15% of length. Placement and tilt are added afterwards. These are provisional safeguards. No lens parameters are fitted. Moving a line keeps other unchanged lines at their original allowance and leaves placeholder guides unmeasured.
+
 ## Reproduce
 
 Run from the repository root.

@@ -20,9 +20,9 @@
 <text x="364.06" y="166">0.335</text>
 <text x="24" y="204">A4 sheet</text>
 <text x="148" y="204">Jittered edits</text>
-<text x="698" y="204">20 / 20</text>
-<rect x="308" y="191" width="187.83" height="14" fill="#ac5733"/>
-<text x="505.83" y="204">1.366</text>
+<text x="698" y="204">18 / 20</text>
+<rect x="308" y="191" width="190.71" height="14" fill="#ac5733"/>
+<text x="508.71" y="204">1.387</text>
 <text x="24" y="242">A4 sheet</text>
 <text x="148" y="242">Exact points</text>
 <text x="698" y="242">20 / 20</text>
@@ -30,19 +30,19 @@
 <text x="318.00" y="242">0.000</text>
 <text x="24" y="280">Blank card</text>
 <text x="148" y="280">Automatic</text>
-<text x="698" y="280">9 / 20</text>
-<rect x="308" y="267" width="205.70" height="14" fill="#235c4d"/>
-<text x="523.70" y="280">1.496</text>
+<text x="698" y="280">7 / 20</text>
+<rect x="308" y="267" width="112.61" height="14" fill="#235c4d"/>
+<text x="430.61" y="280">0.819</text>
 <text x="24" y="318">Blank card</text>
 <text x="148" y="318">Line edits</text>
-<text x="698" y="318">11 / 20</text>
-<rect x="308" y="305" width="215.74" height="14" fill="#487a6e"/>
-<text x="533.74" y="318">1.569</text>
+<text x="698" y="318">9 / 20</text>
+<rect x="308" y="305" width="156.61" height="14" fill="#487a6e"/>
+<text x="474.61" y="318">1.139</text>
 <text x="24" y="356">Blank card</text>
 <text x="148" y="356">Jittered edits</text>
-<text x="698" y="356">2 / 20</text>
-<rect x="308" y="343" width="213.81" height="14" fill="#ac5733"/>
-<text x="531.81" y="356">1.555</text>
+<text x="698" y="356">1 / 20</text>
+<rect x="308" y="343" width="15.12" height="14" fill="#ac5733"/>
+<text x="333.12" y="356">0.110</text>
 <text x="24" y="394">Blank card</text>
 <text x="148" y="394">Exact points</text>
 <text x="698" y="394">6 / 20</text>
@@ -50,19 +50,19 @@
 <text x="318.00" y="394">0.000</text>
 <text x="24" y="432">Printed target</text>
 <text x="148" y="432">Automatic</text>
-<text x="698" y="432">20 / 20</text>
-<rect x="308" y="419" width="110.41" height="14" fill="#235c4d"/>
-<text x="428.41" y="432">0.803</text>
+<text x="698" y="432">18 / 20</text>
+<rect x="308" y="419" width="90.20" height="14" fill="#235c4d"/>
+<text x="408.20" y="432">0.656</text>
 <text x="24" y="470">Printed target</text>
 <text x="148" y="470">Line edits</text>
-<text x="698" y="470">20 / 20</text>
-<rect x="308" y="457" width="100.10" height="14" fill="#487a6e"/>
-<text x="418.10" y="470">0.728</text>
+<text x="698" y="470">18 / 20</text>
+<rect x="308" y="457" width="76.59" height="14" fill="#487a6e"/>
+<text x="394.59" y="470">0.557</text>
 <text x="24" y="508">Printed target</text>
 <text x="148" y="508">Jittered edits</text>
-<text x="698" y="508">13 / 20</text>
-<rect x="308" y="495" width="274.31" height="14" fill="#ac5733"/>
-<text x="592.31" y="508">1.995</text>
+<text x="698" y="508">5 / 20</text>
+<rect x="308" y="495" width="213.68" height="14" fill="#ac5733"/>
+<text x="531.67" y="508">1.554</text>
 <text x="24" y="546">Printed target</text>
 <text x="148" y="546">Exact points</text>
 <text x="698" y="546">20 / 20</text>

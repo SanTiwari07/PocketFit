@@ -170,12 +170,13 @@ pub fn analyze(
     }
     let edited = lines.is_some();
     let point = |x, y| [x * f64::from(width), y * f64::from(height)];
-    let lines = lines.or(auto).unwrap_or(Lines {
+    let guide = Lines {
         chest: [point(0.25, 0.4), point(0.75, 0.4)],
         shoulder: [point(0.29, 0.16), point(0.71, 0.16)],
         length: [point(0.59, 0.1), point(0.59, 0.9)],
         sleeve: [point(0.71, 0.16), point(0.89, 0.32)],
-    });
+    };
+    let lines = lines.or(auto).unwrap_or(guide);
     let mut scan = Scan {
         width,
         height,
@@ -239,7 +240,28 @@ pub fn analyze(
         // handles, but never promotes its own measurements without review.
         if edited || scan.cutout.is_some() {
             let corroborating = found.ok().filter(|p| corrected && p.near(&plane));
-            assess(&mut scan, plane, tilt, corrected, edited, corroborating)?;
+            // The editor returns all points together. Moving one handle must
+            // neither validate untouched guides nor reduce another zone's error.
+            let placements = std::array::from_fn(|i| {
+                let line = lines.all()[i];
+                let near = |other: Line| {
+                    line.iter()
+                        .zip(other)
+                        .all(|(a, b)| a.minus(b).length() < 0.1)
+                };
+                if near(guide.all()[i]) {
+                    Placement::Guide
+                } else if !edited || auto.is_some_and(|a| near(a.all()[i])) {
+                    if scan.cutout.is_none() {
+                        Placement::Guide
+                    } else {
+                        Placement::Outline
+                    }
+                } else {
+                    Placement::Edited
+                }
+            });
+            assess(&mut scan, plane, tilt, corrected, placements, corroborating)?;
         }
     }
     Ok(scan)
@@ -249,12 +271,19 @@ fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Placement {
+    Guide,
+    Outline,
+    Edited,
+}
+
 fn assess(
     scan: &mut Scan,
     plane: Plane,
     tilt: Option<f64>,
     corrected: bool,
-    edited: bool,
+    placements: [Placement; 4],
     corroborating: Option<Plane>,
 ) -> Result<(), VisionError> {
     let mut measurements = [None; 4];
@@ -265,19 +294,31 @@ fn assess(
     let mut unstable = false;
     let angle = tilt.unwrap_or_default();
     let short_side = plane.px_per_cm * plane.size[1];
+    let mismatch = plane.axis_mismatch([f64::from(scan.width) / 2.0, f64::from(scan.height) / 2.0]);
+    scan.diagnostics
+        .insert("axis_mismatch_pct".into(), json!(round(mismatch * 100.0)));
     // At 50 px, a one-pixel error spans 2% of the reference before any
     // extrapolation. Reject perspective estimates below this sampling floor.
     if short_side < 50.0 && (plane.perspective > 1.05 || angle > 6.0) {
         scan.warnings.push("The reference is too small at this angle. Try a blank A4 sheet or confirm with a tape.".into());
         return Ok(());
     }
+    if mismatch > 0.04 {
+        scan.warnings.push("The scale is inconsistent across the frame. Avoid wide angle, keep the camera level and retake with A4 or use a tape.".into());
+        return Ok(());
+    }
+    let mut large_drift = false;
     for (i, line) in scan.lines.all().into_iter().enumerate() {
+        if placements[i] == Placement::Guide {
+            continue;
+        }
+        let edited = placements[i] == Placement::Edited;
         let (distance, rate) = plane.measure(line);
         sensitivity = sensitivity.max(rate);
         // Keep the user's geometry authoritative. If the detector found the
         // same target, its own uncertainty plus measured disagreement gives
         // another estimate of scale risk, without silently moving a handle.
-        let scale_error = if corrected {
+        let corner_error = if corrected {
             let manual_error = 1.5 * rate;
             corroborating.map_or(manual_error, |other| {
                 let (auto, derivative) = other.measure(line);
@@ -288,6 +329,17 @@ fn assess(
         } else {
             0.35 * rate
         };
+        // Compare to a constant scale at the marker. Strong extrapolation can
+        // be real perspective or distortion, which four points cannot resolve.
+        let approximate = line[0].minus(line[1]).length() / plane.px_per_cm;
+        let drift = (distance - approximate).abs();
+        large_drift |= drift > 0.15 * distance;
+        let allowance = if drift > 0.15 * distance {
+            0.5 * drift
+        } else {
+            0.0
+        };
+        let scale_error = corner_error.max(allowance).max(mismatch * distance);
         max_scale_error = max_scale_error.max(scale_error);
         if !rate.is_finite() || scale_error > 8.0 || scale_error > (0.18 * distance).max(2.0) {
             unstable = true;
@@ -315,6 +367,11 @@ fn assess(
         .insert("sensitivity_cm_per_px".into(), json!(round(sensitivity)));
     scan.measurements = measurements.into();
     scan.uncertainty = uncertainty.into();
+    if large_drift || mismatch > 0.02 {
+        scan.warnings.push(
+            "Scale varies across the photo. Avoid wide angle and confirm with a tape.".into(),
+        );
+    }
     if angle > 10.0 || plane.skew > 0.2 || plane.perspective > 1.4 {
         scan.warnings
             .push("The camera may be tilted. Retake directly overhead.".into());

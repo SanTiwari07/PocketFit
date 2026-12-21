@@ -194,6 +194,58 @@ fn manual_geometry_works_on_a_low_contrast_surface() {
 }
 
 #[test]
+fn moving_one_line_does_not_confirm_placeholder_guides() {
+    let photo = RgbImage::from_pixel(600, 520, BACKDROP);
+    let corners: Corners = [[320., 160.], [468.5, 160.], [468.5, 265.], [320., 265.]];
+    let mut guides = scan(&photo, "a4").lines;
+    guides.chest = [[50., 190.], [290., 190.]];
+    let result = analyze(&photo, "a4", "top", None, Some(corners), Some(guides)).unwrap();
+    assert_eq!(
+        result.measurements,
+        Dimensions {
+            chest: Some(48.),
+            ..Dimensions::default()
+        }
+    );
+    assert!(result.uncertainty.shoulder.is_none());
+}
+
+#[test]
+fn untouched_lines_keep_their_outline_uncertainty() {
+    let image = fixture();
+    let original = scan(&image, "target");
+    let mut edits = original.lines;
+    edits.chest[1][0] -= 6.;
+    let result = analyze(&image, "target", "top", None, original.corners, Some(edits)).unwrap();
+    assert_eq!(result.uncertainty.length, original.uncertainty.length);
+    assert_eq!(result.uncertainty.shoulder, original.uncertainty.shoulder);
+    assert_eq!(result.uncertainty.sleeve, original.uncertainty.sleeve);
+}
+
+#[test]
+fn a_wider_hem_does_not_push_the_shoulder_points_into_the_sleeves() {
+    let mut image = fixture();
+    for y in 246..450 {
+        let half = 144 + 36 * (y - 246) / 204;
+        rect(&mut image, 258 - half, y, 2 * half, 1, FABRIC);
+    }
+    let result = scan(&image, "target");
+    assert!((result.measurements.chest.unwrap() - 48.).abs() < 1.);
+    assert!((result.measurements.shoulder.unwrap() - 40.).abs() < 1.5);
+}
+
+#[test]
+fn low_cuffs_do_not_set_the_width_of_a_short_jacket() {
+    let mut image = top();
+    rect(&mut image, 46, 202, 29, 258, FABRIC);
+    rect(&mut image, 441, 202, 29, 258, FABRIC);
+    target(&mut image, 499, 340);
+    let result = analyze(&image, "target", "jacket", None, None, None).unwrap();
+    assert!((result.measurements.chest.unwrap() - 48.).abs() < 1.);
+    assert!((result.measurements.length.unwrap() - 63.).abs() < 1.);
+}
+
+#[test]
 fn reject_out_of_frame_non_finite_and_collapsed_edits() {
     let photo = fixture();
     let scan = scan(&photo, "target");

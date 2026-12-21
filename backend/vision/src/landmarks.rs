@@ -38,16 +38,55 @@ fn hem_direction(contour: &[Vertex]) -> Point {
         let angle = f64::from(degrees).to_radians();
         let direction = [angle.cos(), angle.sin()];
         let depth = |p: &Vertex| p.y * direction[0] - p.x * direction[1];
-        let (lo, hi) = extent(contour.iter().map(depth));
+        let along = |v: &Vertex| v.x * direction[0] + v.y * direction[1];
+        let (left, right) = extent(contour.iter().map(along));
+        let centre = (left + right) * 0.5;
+        // A cropped jacket can have cuffs below the body. Anchor the hem
+        // search near the centre and score inliers on *both* sides of the line.
+        let (lo, hi) = extent(
+            contour
+                .iter()
+                .filter(|p| (along(p) - centre).abs() < 0.14 * (right - left))
+                .map(depth),
+        );
         let count = contour
             .iter()
-            .filter(|v| depth(v) > hi - 0.009 * (hi - lo))
+            .filter(|v| (depth(v) - hi).abs() < 0.009 * (hi - lo))
             .count();
         if count > best.0 {
             best = (count, direction);
         }
     }
     best.1
+}
+
+/// Follow the connected central hem, excluding low cuffs separated by air.
+fn torso_span(points: &[Vertex]) -> Option<(f64, f64, f64)> {
+    let (left, right) = extent(points.iter().map(|p| p.x));
+    let centre = (left + right) * 0.5;
+    let width = right - left;
+    let (top, bottom) = extent(
+        points
+            .iter()
+            .filter(|p| (p.x - centre).abs() < 0.14 * width)
+            .map(|p| p.y),
+    );
+    let mut band: Vec<_> = points
+        .iter()
+        .filter(|p| (bottom - p.y).abs() < 0.035 * (bottom - top))
+        .map(|p| p.x)
+        .collect();
+    band.sort_unstable_by(f64::total_cmp);
+    let mut lo = band.iter().position(|&x| x >= centre)?;
+    let mut hi = lo;
+    let gap = 0.025 * width;
+    while lo > 0 && band[lo] - band[lo - 1] < gap {
+        lo -= 1;
+    }
+    while hi + 1 < band.len() && band[hi + 1] - band[hi] < gap {
+        hi += 1;
+    }
+    (band[lo] <= centre && band[hi] > centre).then_some((band[lo], band[hi], bottom))
 }
 
 /// Top edge at horizontal position x, normalized to one torso half-width.
@@ -103,7 +142,14 @@ fn shoulder_high_point(points: &[Vertex]) -> Vertex {
     for i in 0..=12 {
         let x = 0.32 + 0.017 * f64::from(i);
         let p = upper(points, x);
-        let turn = 2.0 * p.y - upper(points, x - 0.12).y - upper(points, x + 0.12).y;
+        let inner = upper(points, x - 0.12);
+        let outer = upper(points, x + 0.12);
+        // A scoop neck rises towards the shoulder. Only a *descending*
+        // inner edge followed by a shallow seam can indicate a stand collar.
+        if inner.y >= p.y - 0.01 || outer.y < p.y - 0.005 {
+            continue;
+        }
+        let turn = 2.0 * p.y - inner.y - outer.y;
         if turn > best {
             high = p;
             best = turn;
@@ -140,14 +186,9 @@ pub(crate) fn locate(preview: &Preview, contour: &[Point], plane: Option<Plane>)
         v.x = xy.dot(hem);
         v.y = xy.dot(hem.normal());
     }
-    let (top, bottom) = extent(points.iter().map(|v| v.y));
+    let (top, _) = extent(points.iter().map(|v| v.y));
+    let (left, right, bottom) = torso_span(&points)?;
     let h = bottom - top;
-    let (left, right) = extent(
-        points
-            .iter()
-            .filter(|v| v.y > bottom - 0.035 * h)
-            .map(|v| v.x),
-    );
     let middle = (left + right) * 0.5;
     let radius = (right - left) * 0.5;
     if !(0.16..=0.72).contains(&(radius / h)) {
@@ -159,7 +200,7 @@ pub(crate) fn locate(preview: &Preview, contour: &[Point], plane: Option<Plane>)
     }
     let left_cuff = vertex(&points, |p| p.x + 0.08 * p.y);
     let cuff = vertex(&points, |p| -p.x + 0.08 * p.y);
-    if left_cuff.x > -1.08 || cuff.x < 1.08 || cuff.y > 0.85 || left_cuff.y > 0.85 {
+    if left_cuff.x > -1.08 || cuff.x < 1.08 || cuff.y > 1.10 || left_cuff.y > 1.10 {
         return None;
     }
     let left_pit = armpit(&points, -1.0)?;
@@ -173,6 +214,14 @@ pub(crate) fn locate(preview: &Preview, contour: &[Point], plane: Option<Plane>)
             (p.x - pit.x).abs() + 8.0 * (p.y - chest_y).abs()
         })
     };
+    let chest = [chest(left_pit).pixel, chest(right_pit).pixel];
+    // Shoulder position tracks the upper torso. Using the hem as a proxy
+    // pushes the search out along the sleeves on flared cuts.
+    let torso_centre = 0.5 * (left_pit.x + right_pit.x);
+    let torso_radius = 0.5 * (right_pit.x - left_pit.x);
+    for v in &mut points {
+        v.x = (v.x - torso_centre) / torso_radius;
+    }
     let left_shoulder = shoulder(&points, -1.0);
     let right_shoulder = shoulder(&points, 1.0);
     let neck = shoulder_high_point(&points);
@@ -181,7 +230,7 @@ pub(crate) fn locate(preview: &Preview, contour: &[Point], plane: Option<Plane>)
         return None;
     }
     Some(Lines {
-        chest: [chest(left_pit).pixel, chest(right_pit).pixel],
+        chest,
         shoulder: [left_shoulder.pixel, right_shoulder.pixel],
         length: [neck.pixel, hem.pixel],
         sleeve: [right_shoulder.pixel, cuff.pixel],

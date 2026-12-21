@@ -117,6 +117,29 @@ impl Plane {
         self.transform.map(pixel)
     }
 
+    /// Consistency check, not a recovered camera calibration. At the optical
+    /// centre of an ideal square-pixel pinhole camera, moving perpendicular to
+    /// the depth gradient stays at constant depth. Moving along it adds a depth
+    /// component, so these two metric vectors are orthogonal and the latter
+    /// cannot be shorter. Four noisy corners can violate both constraints even
+    /// with zero corner reprojection error. A crop shifts the assumed centre.
+    pub fn axis_mismatch(&self, centre: Point) -> f64 {
+        let gradient = self.transform.vanishing;
+        if gradient.length() < 1e-10 {
+            return 0.0;
+        }
+        let delta = |axis: Point| {
+            let half = axis.times(0.5);
+            self.metric(centre.plus(half))
+                .minus(self.metric(centre.minus(half)))
+        };
+        let along = delta(gradient.unit());
+        let across = delta(gradient.unit().normal());
+        let shear = along.unit().dot(across.unit());
+        let shrinkage = (1.0 - along.length() / across.length()).max(0.0);
+        shear.hypot(shrinkage)
+    }
+
     /// The perimeter may wind either way, but the first edge must be a long side.
     pub fn calibrate(corners: Corners, size: Point, frame: Point) -> Result<Self, VisionError> {
         if !corners.iter().all(|p| inside(*p, frame, 1.0)) {
@@ -289,6 +312,21 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn centre_axes_flag_inconsistent_perspective_but_allow_real_camera_tilt() {
+        let centre = [600.0, 450.0];
+        let angle = 0.22_f64;
+        let photo = |[x, y]: Point| {
+            let scale = 900.0 / (150.0 + x * angle.sin());
+            centre.plus([x * angle.cos() * scale, y * scale])
+        };
+        let projected = [[-40., -10.], [-10., -10.], [-10., 11.], [-40., 11.]].map(photo);
+        let plane = |quad| Plane::calibrate(quad, [30., 21.], [1200., 900.]).unwrap();
+        assert!(plane(projected).axis_mismatch(centre) < 1e-6);
+        let sheared = projected.map(|[x, y]| [x + 0.06 * y, y]);
+        assert!(plane(sheared).axis_mismatch(centre) > 0.04);
     }
 
     #[test]
