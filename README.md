@@ -4,6 +4,8 @@
 
 Built by **Team Peach** — Sanskar Tiwari and Shambhavi Patil.
 
+[Pitch](submission/one-page-pitch.pdf) · [Five-minute walkthrough](submission/judge-testing-instructions.md) · [Research dossier](research%20work/PocketFit_Research_Dossier.pdf) · [Test results](submission/evaluation-summary.md) · [Handbook](planner/README.md)
+
 A shopper finds a shirt at a stall with no fitting room. PocketFit measures it laid flat, compares it with a tape measurement or a favourite shirt and explains when a second measurement could change the decision. Save two possibilities with a price or note and compare them before walking away.
 
 [![PocketFit home with a sample flat garment](submission/screenshots/desktop.png)](submission/screenshots/desktop.png)
@@ -25,6 +27,8 @@ cargo run --release --locked -p pocketfit-server -- --bind 127.0.0.1:8000
 
 Open [PocketFit on this computer](http://127.0.0.1:8000/). Check [server health](http://127.0.0.1:8000/api/health) without using a credit. For UI development, run `npm run dev` from `frontend` with the server on port 8000. Use the built app for offline testing. Phone cameras require HTTPS or a loopback origin. A phone’s localhost refers to the phone itself.
 
+**Windows x64** · If you received the portable kit, extract it fully, run `START.cmd` and open the same local address. It needs no compiler or account. To create a kit from source, stop the server, install the Chromium test browser as described below, then run [package-windows.ps1](scripts/package-windows.ps1) and [verify-windows.ps1](scripts/verify-windows.ps1) from the root. See [delivery options](planner/deployment.md) for the untested container recipe and the remaining hosting checks.
+
 ## Take a first look
 
 1. Choose **Try a sample**. Inspect the target and the underarm endpoints. Drag an endpoint or nudge it with the arrow buttons and choose **Apply changes**. The server recomputes lengths and sensitivity.
@@ -45,6 +49,8 @@ Open [PocketFit on this computer](http://127.0.0.1:8000/). Check [server health]
 - [Rust vision](backend/vision/README.md) detects the reference and garment, estimates a plane in centimetres, locates seams and checks how much corner errors change each reading. Bad scale can suppress a result. Readings depend on correct placement and real target size.
 - [Rust fit rules](backend/src/fit.rs) double flat chest width only for a body comparison. A favourite top is compared flat to flat. The engine tests a range against provisional ease or similarity thresholds. It can recommend remeasurement. Fabric, drape and comfort remain uncertain.
 - [Rust API](backend/README.md) serves everything from one origin. The optional [Clothsy adapter](backend/src/provider.rs) uses private asynchronous jobs and a persistent SQLite allowance ledger. A generated image is a style preview. Fit comes from measurements.
+
+![PocketFit processing boundaries and separate style request](submission/architecture-diagram.svg)
 
 ## Privacy and live access
 
@@ -82,7 +88,15 @@ cd ..
 uv run --project evaluation --frozen python -m unittest discover -s evaluation -t .
 ```
 
-[Decision record](research%20work/product-differentiation-and-upgrade-decisions.md) · [Work board](planner/what-to-do.md) · [API contract](planner/api-contracts.md) · [Screenshots](submission/screenshots/)
+For the [packaged revision](evaluation/runtime-release.json), five local Chromium sessions gave median cold readiness of 139 ms, click to editor of 217 ms and click to fit of 84 ms. One throttled run took 5.17 s to reach the editor. See [test scope and commands](planner/testing-and-validation.md) before comparing these laptop results with a phone.
+
+## Release materials
+
+- [13 working screenshots](submission/README.md#actual-screen-captures), [English draft](submission/devpost-project-description.md), [judge questions](submission/judge-questions.md) and [release checklist](submission/submission-checklist.md).
+- [Video rehearsal and recording guide](video/README.md). The local export is a silent 2:47 browser-emulation walkthrough with synthetic inputs. It exercises the actual workflow. The intended-device film with a genuine preview still requires permission and access.
+- [Decision record](research%20work/product-differentiation-and-upgrade-decisions.md), [source register](research%20work/source-register.csv), [work board](planner/what-to-do.md), [API contract](planner/api-contracts.md) and [operator handoff](planner/handoff.md).
+
+No public app, public film or Devpost submission has been created. The [event rules](https://hackthefashion-global-26.devpost.com/rules) require a working live integration before entry.
 
 ## License
 
