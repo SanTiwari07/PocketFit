@@ -1,0 +1,5 @@
+zone,attempted,measured,failed,failed_pct,mae_cm,median_ae_cm,max_ae_cm,bias_cm,within_2cm,within_2cm_pct,intervals,covered,repeat_groups,repeat_sd_cm
+chest,144,94,50,34.722,1.186,0.595,11.88,-0.372,80,55.556,94,84,0,
+length,144,102,42,29.167,2.675,1.245,18.04,-2.179,60,41.667,102,69,0,
+shoulder,144,99,45,31.25,3.273,1.41,24.11,2.526,67,46.528,99,76,0,
+sleeve,144,86,58,40.278,1.71,0.852,13.942,-1.173,64,44.444,86,71,0,
