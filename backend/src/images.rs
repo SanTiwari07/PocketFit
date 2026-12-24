@@ -12,7 +12,7 @@ use image::{
 use std::io::Cursor;
 
 pub const MAX_FILE: usize = 4_000_000;
-pub const MAX_RESULT: usize = 6_000_000;
+pub const MAX_RESULT: usize = 20_000_000;
 const MAX_EDGE: u32 = 8192;
 const MAX_PIXELS: u64 = 12_000_000;
 
@@ -38,6 +38,18 @@ impl Photo {
                     "Use a JPEG or PNG image.",
                 ));
             }
+        };
+        Ok(Self { bytes, mime })
+    }
+
+    /// A finished, already paid result. Trust its signature over a mislabelled header
+    /// and keep the original bytes with their provenance metadata.
+    pub fn result(bytes: Bytes) -> ApiResult<Self> {
+        let mime = match image::guess_format(&bytes) {
+            Ok(ImageFormat::Jpeg) => "image/jpeg",
+            Ok(ImageFormat::Png) => "image/png",
+            Ok(ImageFormat::WebP) => "image/webp",
+            _ => return Err(Problem::bad_image()),
         };
         Ok(Self { bytes, mime })
     }

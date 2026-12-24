@@ -2,7 +2,10 @@
 //! No process environment, issued key, person's likeness, public URL or external call.
 
 use super::*;
-use crate::{provider::Clothsy, quota::Ledger};
+use crate::{
+    provider::Clothsy,
+    quota::{Ledger, Scope},
+};
 use axum::{
     extract::Multipart,
     response::IntoResponse,
@@ -33,6 +36,9 @@ enum Scenario {
     Unknown,
     ConfirmedStartFailure,
     WrongJob,
+    FlakyDownload,
+    BusyPolls,
+    Webp,
 }
 
 struct Fixture {
@@ -108,7 +114,7 @@ async fn start(
     assert!(body["personImageId"].as_str().unwrap().starts_with("img_"));
     assert!(body["garmentImageId"].as_str().unwrap().starts_with("img_"));
     assert_ne!(body["garmentImageId"], body["personImageId"]);
-    assert_eq!(body["title"], "Top");
+    assert!(body["title"] == "Top" || body["title"] == "Linen camp shirt");
     assert_eq!(body["consent"], true);
     assert_eq!(body.as_object().unwrap().len(), 4);
     f.created.notify_one();
@@ -153,6 +159,12 @@ async fn poll(State(f): State<Arc<Fixture>>, headers: HeaderMap) -> Response {
     if f.mode == Scenario::Slow || (f.mode == Scenario::Retry && count == 0) {
         return Json(json!({"id":"job-1","status":"pending"})).into_response();
     }
+    if f.mode == Scenario::BusyPolls && count == 0 {
+        return (StatusCode::TOO_MANY_REQUESTS, [(header::RETRY_AFTER, "1")]).into_response();
+    }
+    if f.mode == Scenario::BusyPolls && count < 4 {
+        return (StatusCode::BAD_GATEWAY, "<html>private failure</html>").into_response();
+    }
     let id = if f.mode == Scenario::WrongJob {
         "not-mine"
     } else {
@@ -163,7 +175,14 @@ async fn poll(State(f): State<Arc<Fixture>>, headers: HeaderMap) -> Response {
 
 async fn image(State(f): State<Arc<Fixture>>, headers: HeaderMap) -> Response {
     assert!(!headers.contains_key(header::AUTHORIZATION));
-    f.downloads.fetch_add(1, Ordering::Relaxed);
+    let count = f.downloads.fetch_add(1, Ordering::Relaxed);
+    if f.mode == Scenario::FlakyDownload && count < 2 {
+        return (StatusCode::SERVICE_UNAVAILABLE, "private failure").into_response();
+    }
+    if f.mode == Scenario::Webp {
+        let bytes = b"RIFF\x04\0\0\0WEBPVP8 ".to_vec();
+        return ([(header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response();
+    }
     let bytes = if f.mode == Scenario::BadImage {
         b"not an image".to_vec()
     } else {
@@ -188,6 +207,10 @@ impl Drop for Rig {
 
 impl Rig {
     async fn new(mode: Scenario) -> Self {
+        Self::scoped(mode, Scope::Key).await
+    }
+
+    async fn scoped(mode: Scenario, scope: Scope) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let remote = Arc::new(Fixture {
@@ -219,8 +242,8 @@ impl Rig {
             ("POCKETFIT_ADMIN_TOKEN", ADMIN),
         ]);
         let engine = Engine {
-            client: Clothsy::local_fixture(address, KEY),
-            ledger: Ledger::init(dir.path()).unwrap(),
+            client: Clothsy::local_fixture(address, KEY, scope),
+            ledger: Ledger::init(dir.path(), scope).unwrap(),
         };
         let app = router(App::new(cfg, Some(engine)));
         let health = get(&app, "/api/health", "").await;
@@ -259,7 +282,7 @@ impl Rig {
 
     async fn wait(&self, started: &Reply) -> Value {
         let path = format!("{PREVIEW}/{}", started.json()["id"].as_str().unwrap());
-        let deadline = Instant::now() + Duration::from_secs(16);
+        let deadline = Instant::now() + Duration::from_secs(24);
         loop {
             let reply = get(&self.app, &path, &self.cookie).await;
             assert_eq!(reply.status, 200);
@@ -401,6 +424,18 @@ async fn denied_balance_or_service_never_uploads_photos() {
 }
 
 #[tokio::test]
+async fn account_credits_need_an_explicit_matching_scope() {
+    let rig = Rig::scoped(Scenario::SharedAccount, Scope::Account).await;
+    let result = rig.wait(&rig.submit().await).await;
+    assert_eq!(result["status"], "success");
+    assert_eq!(rig.counters().await["remaining"], 5);
+    let rig = Rig::scoped(Scenario::Success, Scope::Account).await;
+    let result = rig.wait(&rig.submit().await).await;
+    assert_eq!(result["code"], "TRYON_UNAVAILABLE");
+    assert_eq!(rig.remote.uploads.load(Ordering::Relaxed), 0);
+}
+
+#[tokio::test]
 async fn no_cache_limits_result_delivery_to_two_minutes() {
     let rig = Rig::new(Scenario::Success).await;
     let started = rig.submit_with(&rig.cookie, ACCESS, false).await;
@@ -469,6 +504,53 @@ async fn ambiguous_failure_stays_charged_and_blocks_duplicate() {
 }
 
 #[tokio::test]
+async fn brief_faults_after_payment_never_lose_the_image() {
+    for (mode, downloads) in [
+        (Scenario::FlakyDownload, 3),
+        (Scenario::BusyPolls, 1),
+        (Scenario::Webp, 1),
+    ] {
+        let rig = Rig::new(mode).await;
+        let result = rig.wait(&rig.submit().await).await;
+        assert_eq!(result["status"], "success");
+        assert_eq!(rig.remote.downloads.load(Ordering::Relaxed), downloads);
+        assert_eq!(rig.remote.keys.lock().await.len(), 1);
+        assert_eq!(rig.counters().await["spent"], 1);
+        let image = get(&rig.app, result["image"].as_str().unwrap(), &rig.cookie).await;
+        assert_eq!(image.status, 200);
+        assert!(!image.bytes.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn garment_description_is_bounded_and_reaches_the_provider() {
+    let rig = Rig::new(Scenario::Success).await;
+    let photo = jpeg(160, 192);
+    let files = [
+        ("person", "image/jpeg", photo.as_slice()),
+        ("garment", "image/jpeg", photo.as_slice()),
+    ];
+    let long = "x".repeat(121);
+    for (title, status) in [
+        ("line\nbreak", 422),
+        (long.as_str(), 422),
+        (" Linen camp shirt ", 202),
+    ] {
+        let fields = [
+            ("category", "top"),
+            ("consent", "true"),
+            ("access_code", ACCESS),
+            ("title", title),
+        ];
+        let reply = form(&rig.app, PREVIEW, &rig.cookie, &fields, &files).await;
+        assert_eq!(reply.status, status);
+        if status == 202 {
+            assert_eq!(rig.wait(&reply).await["status"], "success");
+        }
+    }
+}
+
+#[tokio::test]
 async fn completed_but_invalid_result_is_still_spent() {
     for mode in [Scenario::BadLink, Scenario::BadImage] {
         let rig = Rig::new(mode).await;
@@ -514,7 +596,7 @@ async fn timeout_after_submission_never_replays_a_billable_request() {
         .await
         .unwrap();
     tokio::time::pause();
-    tokio::time::advance(Duration::from_secs(121)).await;
+    tokio::time::advance(Duration::from_secs(171)).await;
     tokio::time::resume();
     let result = rig.wait(&started).await;
     assert_eq!(result["status"], "failed");

@@ -27,7 +27,10 @@ use tokio::{
 };
 use uuid::Uuid;
 
-const JOB_LIMIT: Duration = Duration::from_secs(120);
+// Below the ledger's 180 second hold. The browser waits slightly longer.
+const JOB_LIMIT: Duration = Duration::from_secs(170);
+const DELIVERY_TTL: Duration = Duration::from_secs(120);
+const MAX_TITLE: usize = 120;
 const MAX_JOBS: usize = 20;
 
 pub struct Engine {
@@ -38,14 +41,14 @@ pub struct Engine {
 impl Engine {
     pub fn new(config: &Config) -> ApiResult<Self> {
         Ok(Self {
-            client: Clothsy::new(&config.key)?,
-            ledger: Ledger::init(&config.data_dir)?,
+            client: Clothsy::new(&config.key, config.scope)?,
+            ledger: Ledger::init(&config.data_dir, config.scope)?,
         })
     }
 }
 
 pub struct Prepared {
-    pub category: &'static str,
+    pub title: String,
     pub person: Bytes,
     pub garment: Bytes,
 }
@@ -53,7 +56,7 @@ pub struct Prepared {
 impl Prepared {
     fn fingerprint(&self) -> [u8; 32] {
         let mut hash = Sha256::new();
-        hash.update(self.category);
+        hash.update(Sha256::digest(&self.title));
         hash.update(Sha256::digest(&self.person));
         hash.update(Sha256::digest(&self.garment));
         hash.finalize().into()
@@ -118,7 +121,7 @@ fn previous(
             if !cache {
                 item.cache = false;
                 item.fingerprint = None;
-                entry.expires = entry.expires.min(Instant::now() + JOB_LIMIT);
+                entry.expires = entry.expires.min(Instant::now() + DELIVERY_TTL);
             }
             job.mode = "cached";
             job.timing = Timing {
@@ -140,7 +143,7 @@ pub async fn create(
     let mut form = Form::read(
         body,
         &["person", "garment"],
-        &["category", "consent", "cache", "access_code"],
+        &["category", "consent", "cache", "access_code", "title"],
     )
     .await?;
     let live = match app.config.mode {
@@ -152,11 +155,28 @@ pub async fn create(
                 .lock()
                 .await
                 .preview_failures
-                .verify(|| app.config.can_preview(code))?;
+                .verify(|| app.config.can_preview(code))
+                .map_err(|error| match error.status {
+                    StatusCode::FORBIDDEN => Problem::new(
+                        StatusCode::FORBIDDEN,
+                        "ACCESS_DENIED",
+                        "That preview access code isn’t right. Check it and try again.",
+                    ),
+                    _ => error,
+                })?;
             true
         }
     };
-    let category = form.category()?;
+    // The provider uses this description to place the garment.
+    let title = match form.get("title").map(str::trim).unwrap_or_default() {
+        "" if form.category()? == "jacket" => "Jacket".to_owned(),
+        "" => "Top".to_owned(),
+        text if text.chars().count() <= MAX_TITLE && !text.chars().any(char::is_control) => {
+            form.category()?;
+            text.to_owned()
+        }
+        _ => return Err(Problem::invalid()),
+    };
     let cache = match form.get("cache") {
         Some("true") => true,
         None | Some("false") => false,
@@ -175,7 +195,7 @@ pub async fn create(
                 .transpose()?
                 .unwrap_or_default();
             Ok(Prepared {
-                category,
+                title,
                 person,
                 garment,
             })
@@ -262,17 +282,7 @@ async fn run(
                 if engine.ledger.settle(reservation, outcome).await.is_err() {
                     eprintln!("Preview settlement unavailable. Reservation remains held.");
                 }
-                match result {
-                    Ok(photo) => {
-                        app.process(move || {
-                            // Verify pixels, then retain the unmodified original and its provenance metadata.
-                            photo.decode()?;
-                            Ok(Some(photo))
-                        })
-                        .await
-                    }
-                    Err(error) => Err(error),
-                }
+                result.map(Some)
             }
         }
     } else {
@@ -295,7 +305,7 @@ async fn run(
         + if preview.cache || result.is_err() {
             MEDIA_TTL
         } else {
-            JOB_LIMIT
+            DELIVERY_TTL
         };
     match result {
         Ok(Some(photo)) => {

@@ -1,5 +1,5 @@
 //! The only place that reads environment variables. Secrets are never Debug-printed.
-use crate::quota::Pool;
+use crate::quota::{Pool, Scope};
 use std::{collections::HashMap, env, net::SocketAddr, path::PathBuf};
 use subtle::ConstantTimeEq;
 
@@ -9,6 +9,7 @@ pub struct Config {
     pub static_dir: PathBuf,
     pub data_dir: PathBuf,
     pub pool: Pool,
+    pub scope: Scope,
     pub mode: Mode,
     pub key: String,
     pub access: String,
@@ -93,6 +94,7 @@ impl Config {
             static_dir: PathBuf::from(value("POCKETFIT_STATIC_DIR", "../frontend/dist")),
             data_dir: PathBuf::from(value("POCKETFIT_DATA_DIR", ".data")),
             pool: value("POCKETFIT_POOL", "smoke").parse()?,
+            scope: value("POCKETFIT_KEY_SCOPE", "key").parse()?,
             mode,
             key,
             access,

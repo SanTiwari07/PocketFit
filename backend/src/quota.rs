@@ -21,13 +21,66 @@ pub enum Pool {
     Contingency,
 }
 
-const POOLS: [(Pool, &str, u32); 6] = [
-    (Pool::Smoke, "smoke", 5),
-    (Pool::Development, "development", 25),
-    (Pool::Evaluation, "evaluation", 10),
-    (Pool::Demo, "demo", 15),
-    (Pool::Judge, "judge", 30),
-    (Pool::Contingency, "contingency", 15),
+/// Which balance the configured key draws on. Matches the provider's own scope names.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Scope {
+    /// An issued event key with its own allowance.
+    Key,
+    /// A self-created key that spends the account owner's 20 starter credits.
+    Account,
+}
+
+impl Scope {
+    pub fn name(self) -> &'static str {
+        match self {
+            Scope::Key => "key",
+            Scope::Account => "account",
+        }
+    }
+
+    // Each allowance has its own ledger, so a later event key starts from a clean count.
+    fn file(self) -> &'static str {
+        match self {
+            Scope::Key => "pocketfit.sqlite3",
+            Scope::Account => "pocketfit-account.sqlite3",
+        }
+    }
+
+    fn limit(self, pool: Pool) -> u32 {
+        match (self, pool) {
+            (Scope::Key, Pool::Smoke) => 5,
+            (Scope::Key, Pool::Development) => 25,
+            (Scope::Key, Pool::Evaluation) => 10,
+            (Scope::Key, Pool::Demo) => 15,
+            (Scope::Key, Pool::Judge) => 30,
+            (Scope::Key, Pool::Contingency) => 15,
+            (Scope::Account, Pool::Smoke) => 6,
+            (Scope::Account, Pool::Demo) => 10,
+            (Scope::Account, Pool::Contingency) => 4,
+            (Scope::Account, _) => 0,
+        }
+    }
+}
+
+impl FromStr for Scope {
+    type Err = &'static str;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "key" => Ok(Scope::Key),
+            "account" => Ok(Scope::Account),
+            _ => Err("Set POCKETFIT_KEY_SCOPE to key or account"),
+        }
+    }
+}
+
+const POOLS: [(Pool, &str); 6] = [
+    (Pool::Smoke, "smoke"),
+    (Pool::Development, "development"),
+    (Pool::Evaluation, "evaluation"),
+    (Pool::Demo, "demo"),
+    (Pool::Judge, "judge"),
+    (Pool::Contingency, "contingency"),
 ];
 
 impl FromStr for Pool {
@@ -36,7 +89,7 @@ impl FromStr for Pool {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         POOLS
             .iter()
-            .find(|(_, name, _)| s == *name)
+            .find(|(_, name)| s == *name)
             .map(|p| p.0)
             .ok_or("Invalid POCKETFIT_POOL")
     }
@@ -67,12 +120,15 @@ pub enum Outcome {
 }
 
 #[derive(Clone)]
-pub struct Ledger(PathBuf);
+pub struct Ledger {
+    path: PathBuf,
+    scope: Scope,
+}
 
 impl Ledger {
-    pub fn init(dir: &Path) -> ApiResult<Self> {
+    pub fn init(dir: &Path, scope: Scope) -> ApiResult<Self> {
         std::fs::create_dir_all(dir).map_err(|_| Problem::unavailable())?;
-        let path = dir.join("pocketfit.sqlite3");
+        let path = dir.join(scope.file());
         let db = Connection::open(&path).map_err(db_error)?;
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS reservations (
@@ -83,7 +139,7 @@ impl Ledger {
             );",
         )
         .map_err(db_error)?;
-        Ok(Self(path))
+        Ok(Self { path, scope })
     }
 
     // Each operation opens its own connection. BEGIN IMMEDIATE serializes preflights
@@ -92,7 +148,7 @@ impl Ledger {
         &self,
         operation: impl FnOnce(&mut Connection) -> ApiResult<T> + Send + 'static,
     ) -> ApiResult<T> {
-        let path = self.0.clone();
+        let path = self.path.clone();
         tokio::task::spawn_blocking(move || {
             let mut db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
                 .map_err(db_error)?;
@@ -104,9 +160,10 @@ impl Ledger {
     }
 
     pub async fn balances(&self) -> ApiResult<Vec<Balance>> {
-        self.run(|db| {
+        let scope = self.scope;
+        self.run(move |db| {
             let tx = db.transaction().map_err(db_error)?;
-            balances(&tx)
+            balances(&tx, scope)
         })
         .await
     }
@@ -125,11 +182,12 @@ impl Ledger {
         }
         let spent_before: u32 = before.iter().map(|r| r.counts.spent).sum();
         let remote_credits = balance.await?;
+        let scope = self.scope;
         self.run(move |db| {
             let tx = db
                 .transaction_with_behavior(TransactionBehavior::Immediate)
                 .map_err(db_error)?;
-            let rows = balances(&tx)?;
+            let rows = balances(&tx, scope)?;
             let remaining = |p| rows.iter().find(|r| r.pool == p).map_or(0, |r| r.remaining);
             let protected = if pool == Pool::Judge {
                 0
@@ -199,7 +257,7 @@ fn db_error(_: rusqlite::Error) -> Problem {
     Problem::unavailable()
 }
 
-fn balances(db: &Connection) -> ApiResult<Vec<Balance>> {
+fn balances(db: &Connection, scope: Scope) -> ApiResult<Vec<Balance>> {
     let mut query = db.prepare(
         "SELECT
             count(*) FILTER (WHERE state='spent'),
@@ -210,7 +268,8 @@ fn balances(db: &Connection) -> ApiResult<Vec<Balance>> {
     ).map_err(db_error)?;
     POOLS
         .into_iter()
-        .map(|(pool, name, limit)| {
+        .map(|(pool, name)| {
+            let limit = scope.limit(pool);
             let counts = query
                 .query_row([name], |row| {
                     Ok(Counts {
@@ -243,7 +302,7 @@ mod tests {
     #[tokio::test]
     async fn budget_survives_racing_connections_and_restart() {
         let dir = tempfile::tempdir().unwrap();
-        let ledger = Ledger::init(dir.path()).unwrap();
+        let ledger = Ledger::init(dir.path(), Scope::Key).unwrap();
         let mut tasks = tokio::task::JoinSet::new();
         for _ in 0..14 {
             let ledger = ledger.clone();
@@ -275,7 +334,7 @@ mod tests {
                 .await
                 .is_err()
         );
-        let next = Ledger::init(dir.path()).unwrap();
+        let next = Ledger::init(dir.path(), Scope::Key).unwrap();
         let totals = next.balances().await.unwrap();
         let smoke = &totals[0];
         assert_eq!(totals.iter().map(|r| r.limit).sum::<u32>(), 100);
@@ -300,9 +359,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn starter_credits_have_a_hard_testing_cap_and_their_own_ledger() {
+        let dir = tempfile::tempdir().unwrap();
+        let ledger = Ledger::init(dir.path(), Scope::Account).unwrap();
+        for _ in 0..6 {
+            let id = ledger.reserve(Pool::Smoke, balance(20)).await.unwrap();
+            ledger.settle(id, Outcome::Spent).await.unwrap();
+        }
+        let refused = ledger.reserve(Pool::Smoke, balance(14)).await;
+        assert_eq!(refused.unwrap_err().code, "INSUFFICIENT_CREDITS");
+        assert!(ledger.reserve(Pool::Judge, balance(14)).await.is_err());
+        let totals = ledger.balances().await.unwrap();
+        assert_eq!(totals.iter().map(|r| r.limit).sum::<u32>(), 20);
+        let event = Ledger::init(dir.path(), Scope::Key).unwrap();
+        assert_eq!(event.balances().await.unwrap()[0].remaining, 5);
+    }
+
+    #[tokio::test]
     async fn protects_judges_and_uses_real_balance() {
         let dir = tempfile::tempdir().unwrap();
-        let ledger = Ledger::init(dir.path()).unwrap();
+        let ledger = Ledger::init(dir.path(), Scope::Key).unwrap();
         assert!(
             ledger
                 .reserve(Pool::Development, balance(30))
@@ -320,7 +396,7 @@ mod tests {
     #[tokio::test]
     async fn delayed_credit_reply_cannot_spend_a_judge_credit() {
         let dir = tempfile::tempdir().unwrap();
-        let ledger = Ledger::init(dir.path()).unwrap();
+        let ledger = Ledger::init(dir.path(), Scope::Key).unwrap();
         let last = ledger.reserve(Pool::Smoke, balance(31)).await.unwrap();
         let stale_balance = async {
             // A second request read 31 just before the first preview completed.

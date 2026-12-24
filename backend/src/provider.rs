@@ -3,7 +3,7 @@
 use crate::{
     error::{ApiResult, Problem},
     images::{MAX_RESULT, Photo},
-    quota::Outcome,
+    quota::{Outcome, Scope},
     tryon::{Prepared, Timing},
 };
 use axum::{
@@ -26,6 +26,7 @@ const JSON_LIMIT: usize = 32 * 1024;
 pub struct Clothsy {
     origin: String,
     key: String,
+    scope: Scope,
     http: Client,
     retry_at: Mutex<Instant>,
 }
@@ -50,11 +51,11 @@ struct RemoteJob {
 }
 
 impl Clothsy {
-    pub fn new(key: &str) -> ApiResult<Self> {
-        Self::build(key, ORIGIN, true)
+    pub fn new(key: &str, scope: Scope) -> ApiResult<Self> {
+        Self::build(key, scope, ORIGIN, true)
     }
 
-    fn build(key: &str, origin: &str, https_only: bool) -> ApiResult<Self> {
+    fn build(key: &str, scope: Scope, origin: &str, https_only: bool) -> ApiResult<Self> {
         let http = Client::builder()
             .https_only(https_only)
             .no_proxy()
@@ -67,15 +68,16 @@ impl Clothsy {
         Ok(Self {
             origin: origin.to_owned(),
             key: key.to_owned(),
+            scope,
             http,
             retry_at: Mutex::new(Instant::now()),
         })
     }
 
     #[cfg(test)]
-    pub fn local_fixture(address: std::net::SocketAddr, key: &str) -> Self {
+    pub fn local_fixture(address: std::net::SocketAddr, key: &str, scope: Scope) -> Self {
         assert!(address.ip().is_loopback());
-        Self::build(key, &format!("http://{address}"), false).unwrap()
+        Self::build(key, scope, &format!("http://{address}"), false).unwrap()
     }
 
     fn api(&self, path: &str) -> String {
@@ -120,8 +122,8 @@ impl Clothsy {
         let account: Account = self
             .request(self.http.get(self.api("account")), StatusCode::OK)
             .await?;
-        // Only accept an issued, separately metered event key. No personal account fallback.
-        if account.scope != "key" {
+        // A personal account balance is only spent when the operator configured it explicitly.
+        if account.scope != self.scope.name() {
             return Err(Problem::unavailable());
         }
         if account.credits == 0 {
@@ -152,12 +154,12 @@ impl Clothsy {
         &self,
         person: String,
         garment: String,
-        category: &str,
+        title: &str,
         outcome: &mut Outcome,
     ) -> ApiResult<String> {
         let body = json!({
             "personImageId": person, "garmentImageId": garment,
-            "title": if category == "jacket" { "Jacket" } else { "Top" },
+            "title": title,
             "consent": true,
         });
         let key = Uuid::new_v4().to_string();
@@ -211,32 +213,30 @@ impl Clothsy {
         outcome: &mut Outcome,
     ) -> ApiResult<Photo> {
         let start = Instant::now();
-        let garment = self.upload(input.garment).await?;
-        let person = self.upload(input.person).await?;
+        let (garment, person) =
+            tokio::try_join!(self.upload(input.garment), self.upload(input.person))?;
         timing.upload_ms = Some(start.elapsed().as_millis());
         let start = Instant::now();
-        let id = self
-            .create(person, garment, input.category, outcome)
-            .await?;
+        let id = self.create(person, garment, &input.title, outcome).await?;
         let path = self.api(&format!("tryons/{id}"));
-        let mut transient_reads = 0;
-        for _ in 0..36 {
+        let mut failed_reads = 0;
+        // The caller bounds the whole job. Giving up early would abandon a paid result.
+        loop {
             sleep(Duration::from_millis(2500)).await;
             let progress: RemoteJob = match self.request(self.http.get(&path), StatusCode::OK).await
             {
                 // Reading the same id is safe. Never turn a failed status read into a new create.
                 Err(error)
-                    if transient_reads < 2
-                        && matches!(
-                            error.code,
-                            "NETWORK_ERROR" | "PREVIEW_TIMEOUT" | "PROVIDER_FAILURE"
-                        ) =>
+                    if failed_reads < 5 && (transient(&error) || error.code == "RATE_LIMITED") =>
                 {
-                    transient_reads += 1;
+                    failed_reads += 1;
+                    let resume = *self.retry_at.lock().await;
+                    tokio::time::sleep_until(resume).await;
                     continue;
                 }
                 other => other?,
             };
+            failed_reads = 0;
             if progress.id != id {
                 return Err(protocol());
             }
@@ -261,7 +261,6 @@ impl Clothsy {
                 _ => return Err(protocol()),
             }
         }
-        Err(timeout())
     }
 
     async fn download(&self, link: &str) -> ApiResult<Photo> {
@@ -274,20 +273,31 @@ impl Clothsy {
         {
             return Err(protocol());
         }
+        // The credit is already spent, so a brief network fault must not lose the image.
+        for delay in [1, 2] {
+            match self.fetch(url.clone()).await {
+                Err(error) if transient(&error) => sleep(Duration::from_secs(delay)).await,
+                other => return other,
+            }
+        }
+        self.fetch(url).await
+    }
+
+    async fn fetch(&self, url: Url) -> ApiResult<Photo> {
         // Public result URL. Never send the account bearer credential to a result link.
         let response = self.http.get(url).send().await.map_err(transport)?;
-        if response.status() != StatusCode::OK {
-            return Err(protocol());
+        let status = response.status();
+        if status != StatusCode::OK {
+            // Record only the status. The link itself grants access to the image.
+            eprintln!("Preview result returned HTTP {}.", status.as_u16());
+            return Err(if status.is_redirection() {
+                protocol()
+            } else {
+                provider_failure(StatusCode::BAD_GATEWAY)
+            });
         }
-        let mime = response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .and_then(|s| s.to_str().ok())
-            .and_then(|s| s.split(';').next())
-            .unwrap_or("")
-            .to_owned();
         let bytes = bounded(response, MAX_RESULT).await?;
-        Photo::checked(bytes, &mime, MAX_RESULT).map_err(|_| protocol())
+        Photo::result(bytes).map_err(|_| protocol())
     }
 }
 
@@ -332,6 +342,21 @@ pub fn timeout() -> Problem {
     )
 }
 
+fn transient(error: &Problem) -> bool {
+    matches!(
+        error.code,
+        "NETWORK_ERROR" | "PREVIEW_TIMEOUT" | "PROVIDER_FAILURE"
+    )
+}
+
+fn provider_failure(status: StatusCode) -> Problem {
+    Problem::new(
+        status,
+        "PROVIDER_FAILURE",
+        "The preview service is temporarily unavailable.",
+    )
+}
+
 fn protocol() -> Problem {
     Problem::new(
         StatusCode::BAD_GATEWAY,
@@ -373,11 +398,8 @@ fn upstream(status: StatusCode, code: Option<&str>) -> Problem {
         (S::BAD_GATEWAY, Some("START_FAILED")) => {
             Problem::new(status, "START_FAILED", "The preview could not be started.")
         }
-        (S::INTERNAL_SERVER_ERROR | S::SERVICE_UNAVAILABLE, _) => Problem::new(
-            status,
-            "PROVIDER_FAILURE",
-            "The preview service is temporarily unavailable.",
-        ),
+        // Includes gateway errors that arrive without the documented JSON body.
+        _ if status.is_server_error() => provider_failure(status),
         _ => protocol(),
     }
 }
