@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { button, common, inDemo, mobile, open, settled } from './demo-server.mjs'
 
-const out = '../submission/screenshots'
+const out = '../docs/submission/screenshots'
 await mkdir(out, { recursive: true })
 const shot = async (p, name, scroll = 0) => {
   const dismiss = button(p, 'Dismiss message')

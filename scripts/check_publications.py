@@ -9,10 +9,10 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tmp" / "publications"
-RESEARCH = ROOT / "research work"
+RESEARCH = ROOT / "docs" / "research"
 OUTPUTS = [
     (RESEARCH / "PocketFit_Research_Dossier.pdf", "dossier", 26),
-    (ROOT / "submission" / "one-page-pitch.pdf", "pitch", 1),
+    (ROOT / "docs" / "submission" / "one-page-pitch.pdf", "pitch", 1),
 ]
 
 

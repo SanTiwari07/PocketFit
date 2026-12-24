@@ -5,10 +5,14 @@
 /pasted-text*.txt
 /tmp/
 /private/
+/Real/
+/PocketFit-*.zip
 .data/
 /evaluation/private/
-/video/recordings/
-/video/exports/
+/Real/
+/PocketFit-*.zip
+/docs/film/recordings/
+/docs/film/exports/
 .env
 .env.*
 !.env.example

@@ -84,7 +84,7 @@ export async function compose(raw, cues, chapters) {
   }
   const list = resolve(dir, 'panels.ffconcat')
   await writeFile(list, 'ffconcat version 1.0\n' + frames.join('\n') + '\n')
-  const exports = resolve('../video/exports')
+  const exports = resolve('../docs/film/exports')
   await mkdir(exports, { recursive: true })
   const target = resolve(exports, 'PocketFit-Rehearsal.mp4')
   run('ffmpeg', [

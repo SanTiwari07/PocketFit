@@ -6,8 +6,8 @@ import { compose } from './rehearsal-edit.mjs'
 
 const check = process.argv.includes('--dry-run')
 const edit = process.argv.includes('--edit')
-const out = resolve('../video/recordings')
-const chapters = JSON.parse(await readFile('../video/assets/captions.json', 'utf8'))
+const out = resolve('../docs/film/recordings')
+const chapters = JSON.parse(await readFile('../docs/film/assets/captions.json', 'utf8'))
 const manifest = resolve(out, 'rehearsal.json')
 await mkdir(out, { recursive: true })
 if (edit) {

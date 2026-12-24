@@ -50,7 +50,7 @@ To check a manual measurement, send the following JSON to `POST /api/fit`. The r
 
 ## HTTP interface
 
-See [wire shapes, units and examples](../planner/api-contracts.md) and [frontend types](../frontend/src/model.ts). All routes below share the `/api` prefix. Preserve the HttpOnly, SameSite=Strict session cookie. Start with health and finish outstanding jobs before closing a session. JSON errors contain a stable `code` and public `message`. All API responses carry `private, no-store`.
+See [wire shapes, units and examples](../docs/planning/api-contracts.md) and [frontend types](../frontend/src/model.ts). All routes below share the `/api` prefix. Preserve the HttpOnly, SameSite=Strict session cookie. Start with health and finish outstanding jobs before closing a session. JSON errors contain a stable `code` and public `message`. All API responses carry `private, no-store`.
 
 | Route | Success | Contract and recovery |
 |---|---|---|
@@ -122,7 +122,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/admin/quota' -Headers @{ Autho
 - Analysis runs in the PocketFit process. Images and normalized photo fingerprints stay in memory. The [session store](src/session.rs) bounds originals to 12 scans and 80 MB in aggregate, removing the oldest when necessary. A scan expires after ten minutes. A disconnected user session expires after 30 minutes of inactivity. Expiry is checked on access and a ten-second sweep clears idle records.
 - A successful image is available for delivery for up to two minutes without cache permission. An opt-in result is reusable only in its session for at most ten minutes. Cache keys bind normalized image content and the garment description. The open page keeps the displayed image until you leave it. Ambiguous failures keep a session fingerprint for up to ten minutes to suppress duplicate spending. Local deletion also clears these. In-flight work can finish after deletion but cannot repopulate the expired session.
 - Live preview requires a reviewed garment image and explicit permission for one adult's photo. [The upload guide](https://clothsyai.fabricvton.com/docs/api/images) describes retention of up to 35 days for uploaded files. [Developer terms](https://clothsyai.fabricvton.com/tos) describe separate 90-day review copies of the person, garment and result. Link expiry after 24 hours is a separate limit. Request early removal from the provider. Local deletion cannot erase provider copies.
-- The service accepts only documented HTTPS result links on the API origin under `/i/` and JPEG, PNG or WebP responses up to 20 MB, identified by signature. It rejects redirects and never includes the Bearer header when fetching results. Verify these assumptions and event key scope during the first authorized smoke test. See the [documented provider contract](../research%20work/clothsy-api-contract.md).
+- The service accepts only documented HTTPS result links on the API origin under `/i/` and JPEG, PNG or WebP responses up to 20 MB, identified by signature. It rejects redirects and never includes the Bearer header when fetching results. Verify these assumptions and event key scope during the first authorized smoke test. See the [documented provider contract](../docs/research/clothsy-api-contract.md).
 - No body inference, fit guarantee, stored user account, payment operation or autonomous live retry loop is included. No real-image accuracy study or live timing result is implied by the synthetic tests.
 
 ## Verify from the backend directory

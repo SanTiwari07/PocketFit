@@ -59,6 +59,6 @@ Pass UTF-8 newline-delimited JSON to `backend/target/release/pocketfit-vision` (
 {"image_path":"fixtures/jacket-a4.jpg","reference":"a4","category":"jacket"}
 ```
 
-Optional `tilt`, `corners` and `lines` follow the [service contract](../../planner/api-contracts.md). Corners are in perimeter order with the first segment along a long edge. Each point is an [x, y] pair in original, oriented pixels. The harness omits cutout bytes and reports `has_cutout`. It has no session or provider access.
+Optional `tilt`, `corners` and `lines` follow the [service contract](../../docs/planning/api-contracts.md). Corners are in perimeter order with the first segment along a long edge. Each point is an [x, y] pair in original, oriented pixels. The harness omits cutout bytes and reports `has_cutout`. It has no session or provider access.
 
 See [synthetic study](../../evaluation/synthetic/README.md) for denominators, failed detections, wrong-reference probes and timing. The [physical study](../../evaluation/README.md) is a separate validation requirement.

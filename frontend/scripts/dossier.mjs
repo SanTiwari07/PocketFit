@@ -9,7 +9,7 @@ import { dataUri, escapeHtml as escape, fontCSS, logo, waitForPrint } from './pu
 import { geometry, interval, trials } from './figures.mjs'
 
 const root = resolve('..')
-const research = resolve('../research work')
+const research = resolve('../docs/research')
 const project = 'https://github.com/SanTiwari07/PocketFit'
 const css = fontCSS + (await readFile('scripts/dossier.css', 'utf8'))
 const register = parse(await readFile(resolve(research, 'source-register.csv'), 'utf8'), {
@@ -70,7 +70,7 @@ for (const [area, file] of files) {
       title: 'Where the preview branches off',
       body: `<h1>Where the preview branches off</h1>
         <p>Scanning and fit run on the same Rust service. The client can use either without a portrait. Only an explicit, authorized style request reaches the provider.</p>
-        <img class="diagram" alt="Separate scan, fit and consented preview flows" src="${await dataUri('../submission/architecture-diagram.svg')}">
+        <img class="diagram" alt="Separate scan, fit and consented preview flows" src="${await dataUri('../docs/submission/architecture-diagram.svg')}">
         <h2>Allocate before sending</h2>
         <p>The advertised 100 credits are a planning ceiling. The <a href="${project}/blob/main/backend/src/quota.rs">local ledger</a> reserves 5 for smoke tests, 25 for development, 10 for evaluation, 15 for the demo, 30 for judging and 15 for contingencies. The gateway checks the actual key balance and holds uncertain outcomes. One host owns the ledger.</p>
         <p class="inset"><b>Current record</b> · Zero external jobs. The key, its scope and its remaining balance are unverified. A local demo spends zero credits.</p>`,
@@ -109,8 +109,8 @@ const summary = {
     <tr><td>Ready to enter?</td><td>Partially ready. The live sponsor gate, approved footage, eligibility and free judge access still need verification.</td></tr>
   </tbody></table>
   <h2>How to read the evidence</h2>
-  <p>Verified refers to a source. Tested refers to a recorded run. Inferences and hypotheses need further evidence. Source IDs link to the underlying material. The <a href="${project}/blob/main/research%20work/source-register.csv">source register</a> gives dates, limitations and the action taken for each claim.</p>
-  <p><a href="${project}">Source and setup</a> · <a href="${project}/tree/main/evaluation">Evaluation record</a> · <a href="${project}/tree/main/submission">Judge materials</a></p>`,
+  <p>Verified refers to a source. Tested refers to a recorded run. Inferences and hypotheses need further evidence. Source IDs link to the underlying material. The <a href="${project}/blob/main/docs/research/source-register.csv">source register</a> gives dates, limitations and the action taken for each claim.</p>
+  <p><a href="${project}">Source and setup</a> · <a href="${project}/tree/main/evaluation">Evaluation record</a> · <a href="${project}/tree/main/docs/submission">Judge materials</a></p>`,
 }
 const sources = []
 for (let i = 0; i < register.length; i += 12) {
@@ -142,10 +142,10 @@ const directory = {
   <p>Open a chapter below. Each running title returns here.</p>
   <ol>${chapters.map((c, i) => `<li><a href="#sheet-${i + 4}"><span>${escape(c.title.replace('Decision record · ', ''))}</span><b>${pad(i + 4)}</b></a></li>`).join('')}</ol>
   <h2>Source notes</h2>
-  <p><a href="#sheet-${4 + chapters.length}">${register.length} entries · pages ${4 + chapters.length} to ${3 + chapters.length + sources.length}</a>. For the action linked to each source, see the <a href="${project}/blob/main/research%20work/source-register.csv">complete register</a>.</p>`,
+  <p><a href="#sheet-${4 + chapters.length}">${register.length} entries · pages ${4 + chapters.length} to ${3 + chapters.length + sources.length}</a>. For the action linked to each source, see the <a href="${project}/blob/main/docs/research/source-register.csv">complete register</a>.</p>`,
 }
 const sheets = [cover, summary, directory, ...chapters, ...sources]
-const pitch = await sections(resolve('../submission/one-page-pitch.md'), 'One-page pitch')
+const pitch = await sections(resolve('../docs/submission/one-page-pitch.md'), 'One-page pitch')
 pitch[0].className = 'pitch'
 
 async function publish(browser, pages, file, title) {
@@ -214,7 +214,7 @@ try {
   await publish(
     browser,
     pitch,
-    resolve('../submission/one-page-pitch.pdf'),
+    resolve('../docs/submission/one-page-pitch.pdf'),
     'PocketFit | One-page pitch | Team Peach',
   )
 } finally {
