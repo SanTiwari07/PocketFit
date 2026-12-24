@@ -4,7 +4,7 @@ Run the [exact command sequence](../README.md#verify) from a fresh checkout. Pla
 
 | 21 December 2026 check | Result | Evidence |
 |---|---|---|
-| Rust format, Clippy with warnings denied, locked release tests | 52 passed across the service and vision workspace | [HTTP](../backend/src/tests.rs), [fit](../backend/src/fit/tests.rs), [preview](../backend/src/tests/previews.rs), [scanner](../backend/vision/tests/scan.rs) |
+| Rust format, Clippy with warnings denied, locked release tests | 61 passed across the service and vision workspace | [HTTP](../backend/src/tests.rs), [fit](../backend/src/fit/tests.rs), [preview](../backend/src/tests/previews.rs), [scanner](../backend/vision/tests/scan.rs) |
 | TypeScript, production bundle, lint, Vitest | Passed, 11 unit tests | [Client tests](../frontend/src/model.test.ts) |
 | Playwright | 48 passed, no retries | [Projects](../frontend/playwright.config.ts) and [journeys](../frontend/tests/journey.spec.ts) |
 | Python synthetic and study checks | 26 passed, Ruff lint and format clean | [Raw integrity](../evaluation/test_evidence.py), [protocol](../evaluation/README.md) |

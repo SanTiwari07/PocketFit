@@ -26,7 +26,7 @@ Double the body-comparison chest width only, subtract measured circumference and
 
 **Where does Clothsy add value?**
 
-Its intended role is to preview a specific garment on the consenting shopper after comparison. The server code supports two uploads, a job, polling and private delivery. Local tests have exercised the documented interface. Live operation remains unverified. No result is available for display today.
+Its intended role is to preview a specific garment on the consenting shopper after comparison. The server code supports two uploads, a job, polling and private delivery. Local tests have exercised the documented interface. Six live try-ons have completed with AI-generated people. Clothsy’s part took about 17 to 20 seconds each. In two of them, both with the same long kurti, the check found that other clothing had changed. The first showed the jeans removed. The server now [discards such results](../backend/src/guard.rs) before anyone sees them. It compares colours, so it can miss a change or hide a good image.
 
 **Why keep measurements away from generated pixels?**
 

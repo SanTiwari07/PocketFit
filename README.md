@@ -10,7 +10,11 @@ A shopper finds a shirt at a stall with no fitting room. PocketFit measures it l
 
 [![PocketFit home with a sample flat garment](submission/screenshots/desktop.png)](submission/screenshots/desktop.png)
 
-**Current build** · The Rust scanner, editable measurements, fit checks, saved closet and local demo run without an account or key. The Clothsy adapter has local contract tests. The event key and a consented live check are pending. Demo mode accepts no portrait, makes no provider call and produces no try-on image.
+**Current build** · The Rust scanner, editable measurements, fit checks, saved closet and local demo run without an account or key. The Clothsy adapter has local contract tests and has completed six live try-ons with AI-generated people. The event key is pending.
+
+**Result check** · In one of our live tests, Clothsy treated a long kurti as a dress and removed the person’s jeans. The server now [compares every finished image](backend/src/guard.rs) with the submitted photo and discards it if trousers, a skirt or a head covering changed. A repeat of that test was withheld. The check compares colours, so it is a safeguard and not a guarantee. A withheld result still uses a credit.
+
+**Demo mode** · Accepts no portrait, makes no provider call and produces no try-on image.
 
 ## Run locally
 

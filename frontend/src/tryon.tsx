@@ -394,7 +394,9 @@ export function TryOn({
                 Request live preview
               </button>
               <small>
-                A new completed preview uses one team credit.
+                A new completed preview uses one team credit. PocketFit checks each result and hides
+                it if other clothing changed. A hidden preview still uses the credit. Long tops and
+                tunics are the likeliest to be hidden.
                 {fit && ' The fit check is independent.'}
               </small>
             </>

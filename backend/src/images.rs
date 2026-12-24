@@ -7,6 +7,7 @@ use image::{
     codecs::{
         jpeg::{JpegDecoder, JpegEncoder},
         png::PngDecoder,
+        webp::WebPDecoder,
     },
 };
 use std::io::Cursor;
@@ -66,6 +67,11 @@ impl Photo {
                 return Err(Problem::bad_image());
             }
             decode(png)?
+        } else if self.mime == "image/webp" {
+            // Only results. Inputs are limited to JPEG and PNG before this point.
+            let mut webp = WebPDecoder::new(reader).map_err(decode_error)?;
+            webp.set_limits(limits).map_err(decode_error)?;
+            decode(webp)?
         } else {
             let mut jpeg = JpegDecoder::new(reader).map_err(decode_error)?;
             jpeg.set_limits(limits).map_err(decode_error)?;

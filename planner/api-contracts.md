@@ -78,4 +78,4 @@ type Job = {
 }
 ```
 
-Keep consent separate for analysis, transmission and saving. Show 90-day review retention, 35-day upload retention, 24-hour link expiry, preserve metadata on output. Govern local and remote balances conservatively. Distinguish rejection, invalid image, exhaustion, rate limit, missing key, timeout and unavailable. Never call an external provider in tests. Admin quota is separately protected. See [provider notes](../research%20work/clothsy-api-contract.md).
+Keep consent separate for analysis, transmission and saving. Show 90-day review retention, 35-day upload retention, 24-hour link expiry, preserve metadata on output. Govern local and remote balances conservatively. A finished image that changed other clothing, or that cannot be compared with the submitted photo, fails with `RESULT_WITHHELD`. It is discarded, counts as spent and is not requested again in that session. Distinguish rejection, invalid image, exhaustion, rate limit, missing key, timeout and unavailable. Never call an external provider in tests. Admin quota is separately protected. See [provider notes](../research%20work/clothsy-api-contract.md).

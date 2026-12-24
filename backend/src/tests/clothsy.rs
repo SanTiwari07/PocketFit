@@ -39,6 +39,8 @@ enum Scenario {
     FlakyDownload,
     BusyPolls,
     Webp,
+    LostClothing,
+    Unrelated,
 }
 
 struct Fixture {
@@ -180,11 +182,29 @@ async fn image(State(f): State<Arc<Fixture>>, headers: HeaderMap) -> Response {
         return (StatusCode::SERVICE_UNAVAILABLE, "private failure").into_response();
     }
     if f.mode == Scenario::Webp {
-        let bytes = b"RIFF\x04\0\0\0WEBPVP8 ".to_vec();
+        let photo = image::load_from_memory(&jpeg(192, 160)).unwrap();
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        photo
+            .write_to(&mut bytes, image::ImageFormat::WebP)
+            .unwrap();
+        let bytes = bytes.into_inner();
         return ([(header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response();
     }
     let bytes = if f.mode == Scenario::BadImage {
         b"not an image".to_vec()
+    } else if matches!(f.mode, Scenario::LostClothing | Scenario::Unrelated) {
+        // The submitted fixture is one flat colour, turned upright as 192 x 160.
+        let from = if f.mode == Scenario::Unrelated { 0 } else { 90 };
+        let photo = RgbImage::from_fn(192, 160, |_, y| {
+            image::Rgb(if y < from {
+                [122, 73, 31]
+            } else {
+                [40, 90, 170]
+            })
+        });
+        let mut bytes = Vec::new();
+        JpegEncoder::new(&mut bytes).encode_image(&photo).unwrap();
+        bytes
     } else {
         f.result.clone()
     };
@@ -519,6 +539,29 @@ async fn brief_faults_after_payment_never_lose_the_image() {
         let image = get(&rig.app, result["image"].as_str().unwrap(), &rig.cookie).await;
         assert_eq!(image.status, 200);
         assert!(!image.bytes.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn unsafe_results_are_never_served_or_bought_twice() {
+    for (mode, reason) in [
+        (Scenario::LostClothing, "changed more than the garment"),
+        (Scenario::Unrelated, "couldn’t check"),
+    ] {
+        let rig = Rig::new(mode).await;
+        let result = rig.wait(&rig.submit().await).await;
+        assert_eq!(result["status"], "failed");
+        assert_eq!(result["code"], "RESULT_WITHHELD");
+        assert!(result["message"].as_str().unwrap().contains(reason));
+        assert!(result["message"].as_str().unwrap().contains("one credit"));
+        assert!(result["image"].is_null());
+        let id = result["id"].as_str().unwrap();
+        get(&rig.app, &format!("{PREVIEW}/{id}/image"), &rig.cookie)
+            .await
+            .error(404, "NOT_FOUND");
+        assert_eq!(rig.submit().await.json()["id"], result["id"]);
+        assert_eq!(rig.remote.keys.lock().await.len(), 1);
+        assert_eq!(rig.counters().await["spent"], 1);
     }
 }
 

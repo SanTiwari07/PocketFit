@@ -41,8 +41,8 @@ test('consent and code gate a preview, stopping and resuming never resubmits', a
             mode: 'live',
             image: null,
             status: pending ? 'pending' : 'failed',
-            code: pending ? null : 'quota',
-            message: pending ? null : 'No preview credits available.',
+            code: pending ? null : 'RESULT_WITHHELD',
+            message: pending ? null : 'We hid this preview. It used one credit.',
             timing: { upload_ms: null, provider_ms: null, total_ms: null },
           },
           { status: pending ? 202 : 200 },
@@ -58,6 +58,7 @@ test('consent and code gate a preview, stopping and resuming never resubmits', a
   const submit = button(page, 'Request live preview')
   await expect(submit).toBeDisabled()
   await expect(page.getByText(/90 days for review/)).toBeVisible()
+  await expect(page.getByText(/hides it if other clothing changed/)).toBeVisible()
   await page.locator('.tryon input[type=file]').setInputFiles(fixture('market-top'))
   await expect(page.getByText(/I am the only person/)).toBeVisible()
   await page.locator('.tryon input[type=password]').fill('local-test-input')
@@ -80,7 +81,7 @@ test('consent and code gate a preview, stopping and resuming never resubmits', a
   await button(page, 'Stop waiting').click()
   await expect(page.getByText(/cannot cancel an accepted/)).toBeVisible()
   await button(page, 'Check current request').click()
-  await expect(page.getByText('No preview credits available.')).toBeVisible()
+  await expect(page.getByText('We hid this preview. It used one credit.')).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-attempts', '1')
   await expect(page.locator('.tryon input[type=password]')).toHaveValue('')
   await expect(page.getByRole('checkbox', { name: /I am the only person/ })).not.toBeChecked()

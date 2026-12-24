@@ -5,6 +5,7 @@ use crate::{
     config::{Config, Mode},
     error::{ApiResult, Problem},
     forms::{Form, Upload},
+    guard::{self, Risk},
     images::Photo,
     provider::{self, Clothsy},
     quota::{Ledger, Outcome},
@@ -255,6 +256,40 @@ pub async fn create(
     Ok((StatusCode::ACCEPTED, Json(job)))
 }
 
+/// Withholds a finished image when clothing outside the selected garment changed. Any
+/// doubt counts against the image. The caller drops it, so it is never stored or served.
+async fn inspect(app: &Shared, person: Bytes, garment: Bytes, photo: Photo) -> ApiResult<Photo> {
+    let withheld = |message: &'static str| {
+        Problem::new(StatusCode::UNPROCESSABLE_ENTITY, "RESULT_WITHHELD", message)
+    };
+    app.process(move || {
+        let input = |bytes| {
+            Photo {
+                bytes,
+                mime: "image/jpeg",
+            }
+            .decode()
+        };
+        let verdict = match (input(person), input(garment), photo.decode()) {
+            (Ok(person), Ok(garment), Ok(result)) => guard::check(&person, &garment, &result),
+            _ => Err(Risk::Unverified),
+        };
+        match verdict {
+            Ok(()) => Ok(photo),
+            Err(Risk::Unverified) => Err(withheld(
+                "We hid this preview because we couldn’t check that only the garment changed.",
+            )),
+            Err(risk) => {
+                eprintln!("Preview withheld: {risk:?}.");
+                Err(withheld(
+                    "We hid this preview because the AI changed more than the garment, such as other clothing.",
+                ))
+            }
+        }
+    })
+    .await
+}
+
 async fn run(
     app: Shared,
     owner: Owner,
@@ -272,6 +307,7 @@ async fn run(
         match preflight.await {
             Err(error) => Err(error),
             Ok(reservation) => {
+                let (person, garment) = (input.person.clone(), input.garment.clone());
                 let result = tokio::select! {
                     biased;
                     _ = &mut stop => Err(Problem::missing()),
@@ -282,7 +318,10 @@ async fn run(
                 if engine.ledger.settle(reservation, outcome).await.is_err() {
                     eprintln!("Preview settlement unavailable. Reservation remains held.");
                 }
-                result.map(Some)
+                match result {
+                    Ok(photo) => inspect(&app, person, garment, photo).await.map(Some),
+                    Err(error) => Err(error),
+                }
             }
         }
     } else {
@@ -329,6 +368,7 @@ async fn run(
             job.code = Some(error.code);
             job.message = Some(match outcome {
                 Outcome::Uncertain => format!("{} Credit status is unconfirmed. Do not resubmit.", error.message),
+                Outcome::Spent if error.code == "RESULT_WITHHELD" => format!("{} It used one credit. Try another garment or a full-length photo.", error.message),
                 Outcome::Spent => "The provider completed this preview, but the image is unavailable. Do not resubmit.".into(),
                 Outcome::Released => {
                     preview.fingerprint = None;

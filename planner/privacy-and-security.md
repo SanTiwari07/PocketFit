@@ -8,6 +8,7 @@
 | Invalid files or excessive memory | Client accepts JPEG, PNG or WebP up to 20 MB and 48 MP. [Canvas](../frontend/src/images.ts) emits JPEG up to 2048 px and 4 MB. [Server](../backend/src/images.rs) independently caps bytes and decoded size, rejects animation and checks type. Bound processing concurrency. |
 | Cross-site or cross-session access | The [server guard](../backend/src/main.rs) checks Host, Origin and Fetch Metadata. HttpOnly SameSite=Strict session cookie, Secure in public mode. No broad CORS. IDs alone do not authorize reads. [HTTP tests](../backend/src/tests.rs). |
 | Cached private data | Shell allowlist excludes the API. No-store on responses. In-memory expiry, session-bound cache and normalized fingerprints. [Cache tests](../backend/src/tests/previews.rs). |
+| Try-on removes other clothing | The [result check](../backend/src/guard.rs) runs on the server before an image is stored or served, and rejects anything it cannot compare. It uses colour, so trousers close to the wearer’s skin tone can defeat it. Tests cover six drawn skin tones and the saved live results. |
 | Stale tab restoring deleted images | Revision check inside the write transaction plus tab notifications. [Deletion tests](../frontend/tests/desktop.spec.ts). |
 | Key exposure or duplicate credit | Keep credentials in server environment only. Separate admin and judge credentials. Fixed upstream domain, no redirects, no signed link in replies. Serialize allowances and retain ambiguous holds. |
 
