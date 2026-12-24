@@ -396,8 +396,13 @@
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
+.pair + .notice,
+.pair + .notice + .notice {
+  margin-top: 16px;
+}
 .choice {
   display: grid;
+  align-content: start;
   min-width: 0;
   gap: 10px;
 }
