@@ -14,6 +14,7 @@ export type Screen =
   | 'compare'
   | 'settings'
   | `item/${string}`
+  | `look/${string}`
   | `compare/${string}`
 export type DialogName = 'guide' | 'privacy' | 'samples'
 export interface AppState extends Library {

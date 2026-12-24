@@ -1,3 +1,4 @@
+import { dataUrl } from './images'
 import { fitInput } from './model'
 import type {
   Category,
@@ -97,6 +98,7 @@ export async function preview(
   person: Blob | undefined,
   cache: boolean,
   code: string,
+  title: string,
   signal: AbortSignal,
 ) {
   const body = new FormData()
@@ -106,7 +108,23 @@ export async function preview(
   body.set('garment', await (await fetch(cutout, { signal })).blob(), 'garment.jpg')
   if (person) body.set('person', person, 'portrait.jpg')
   if (code) body.set('access_code', code)
+  if (title.trim()) body.set('title', title.trim())
   return request<Job>('tryon', { method: 'POST', body, signal }, 60000)
+}
+// Keep the finished image in the page, so it can still be saved after the server copy expires.
+export async function keepImage(job: Job, signal: AbortSignal): Promise<Job> {
+  if (job.status !== 'success' || job.mode === 'mock' || !job.image) return job
+  try {
+    const response = await fetch(job.image, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal,
+    })
+    if (!response.ok) return job
+    return { ...job, image: await dataUrl(await response.blob()) }
+  } catch {
+    return job
+  }
 }
 export const jobStatus = (id: string, signal: AbortSignal) =>
   request<Job>('tryon/' + encodeURIComponent(id), { signal })

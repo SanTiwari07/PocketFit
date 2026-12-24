@@ -22,6 +22,10 @@ test('keyboard focus, readable controls, modal dialogs and key screens', async (
   }
   await begin(page)
   await audit('Home')
+  await button(page, 'Cropped mohair sweater').click()
+  await expect(page).toHaveURL(/#look/)
+  await audit('Real garment')
+  await button(page, 'PocketFit home').click()
   const firstGuide = button(page, 'Measuring guide').first()
   await firstGuide.focus()
   await page.keyboard.press('Enter')

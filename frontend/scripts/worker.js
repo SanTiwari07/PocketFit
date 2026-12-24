@@ -1,4 +1,6 @@
 self.addEventListener('install', (event) => {
+  // Without this an open tab keeps serving the previous build after an update.
+  void self.skipWaiting()
   event.waitUntil(
     caches
       .open(CACHE)

@@ -457,3 +457,113 @@
   width: 14px;
   height: 14px;
 }
+.garment-group {
+  margin-top: 24px;
+  font-size: 17px;
+}
+.garment-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.garment-picker button {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.garment-picker img {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.garment-picker button:hover img {
+  border-color: var(--forest);
+}
+.garment-picker button[aria-pressed='true'] img {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 2px var(--forest);
+}
+.garment-picker button:disabled {
+  opacity: 0.55;
+}
+.look {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  margin-top: 32px;
+}
+.look > figure > img {
+  width: 100%;
+  max-height: 560px;
+  object-fit: contain;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.look figure > figcaption:has(b) {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.look .tryon {
+  border: 0;
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .garment-picker {
+    display: flex;
+    overflow-x: auto;
+    gap: 12px;
+    padding-block: 3px;
+    scroll-snap-type: x proximity;
+  }
+  .garment-picker button {
+    flex: 0 0 132px;
+    scroll-snap-align: start;
+    font-size: 14px;
+  }
+  .look {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 22px;
+  }
+  .look > figure > img {
+    max-height: 320px;
+  }
+}
+.sample-people {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+.sample-people button {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.sample-people img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.8;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sample-people button:hover img {
+  border-color: var(--forest);
+}
+.sample-people button:disabled {
+  opacity: 0.55;
+}

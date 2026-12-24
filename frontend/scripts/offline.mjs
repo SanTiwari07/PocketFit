@@ -8,6 +8,8 @@ const files = (await readdir('dist', { recursive: true, withFileTypes: true }))
   .map((file) =>
     (file.parentPath + '/' + file.name).replaceAll('\\', '/').replace(/^.*?dist\//, '/'),
   )
+  // Full-size portraits are only needed for a live preview, which requires a connection.
+  .filter((path) => !/^\/people\/[a-z]+\.jpg$/.test(path))
   .sort()
 const hash = createHash('sha256')
 for (const path of files) hash.update(path).update(await readFile('dist' + path))

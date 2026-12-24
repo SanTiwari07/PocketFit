@@ -20,6 +20,8 @@ import { Capture } from './capture'
 import { Editor } from './editor'
 import { ResultPage } from './result'
 import { Closet, Compare, Item } from './closet'
+import { Look } from './look'
+import { tryOnGarments } from './garments'
 import { Modal, Notice, Spinner } from './ui'
 import { defaults, readLibrary, saveLibrary, wipeLibrary, StaleSnapshot } from './store'
 import type { Library, Snapshot } from './store'
@@ -30,7 +32,7 @@ import './styles.css'
 
 function screenFromURL(): Screen {
   const hash = location.hash.slice(1)
-  return /^(?:home|profile|setup|scan|manual|edit|result|closet|settings|compare|(?:item|compare)\/[a-f0-9]{32})$/.test(
+  return /^(?:home|profile|setup|scan|manual|edit|result|closet|settings|compare|(?:item|compare)\/[a-f0-9]{32}|look\/[a-z-]{1,40})$/.test(
     hash,
   )
     ? (hash as Screen)
@@ -48,6 +50,10 @@ function Page({ state }: { state: AppState }) {
   if (screen.startsWith('item/')) {
     const item = items.find((i) => i.id === screen.slice(5))
     if (item) return <Item item={item} />
+  }
+  if (screen.startsWith('look/')) {
+    const garment = tryOnGarments.find((g) => g.id === screen.slice(5))
+    if (garment) return <Look garment={garment} />
   }
   if (screen === 'compare' || screen.startsWith('compare/'))
     return <Compare key={screen} first={screen.split('/')[1]} />

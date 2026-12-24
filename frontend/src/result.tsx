@@ -373,7 +373,15 @@ export function ResultPage({ result }: { result: Result }) {
             </span>
           </div>
           {sample && <SampleProfiles result={result} />}
-          <TryOn result={result} job={job} change={setJob} />
+          <TryOn
+            category={result.category}
+            cutout={result.scan?.cutout}
+            name={result.sample ? samples[result.sample].name : ''}
+            fit={result.fit}
+            kind={result.profile.kind}
+            job={job}
+            change={setJob}
+          />
         </div>
         <div className="result-body">
           <FitBreakdown

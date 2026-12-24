@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 import { useApp } from './app-context'
 import { distance, samples, verdicts } from './model'
+import { GarmentPicker } from './look'
 import type { SampleId, SavedItem } from './model'
 
 export function GarmentThumb({ item }: { item: SavedItem }) {
@@ -144,6 +145,11 @@ export function Home() {
             No account needed. Your closet stays on this device.
           </button>
         </div>
+      </section>
+      <section className="home-secondary">
+        <h2>Try on clothes</h2>
+        <p className="fine">Pick one to see its style on a photo. No measuring needed.</p>
+        <GarmentPicker choose={(garment) => go(`look/${garment.id}`)} />
       </section>
       {items.length > 0 ? (
         <section className="home-secondary">

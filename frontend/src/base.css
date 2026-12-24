@@ -48,8 +48,13 @@
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
+/* Scrolling still works by wheel, touch and keyboard. Only the bars are hidden. */
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
 }
 body,
 figure,
