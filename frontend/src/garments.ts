@@ -7,12 +7,23 @@ export interface TryOnGarment {
   name: string
   alt: string
   category: Category
-  // Photographer of a real garment. Absent for AI-generated samples, which must stay labelled.
+  // Photographer of a real garment. AI-generated samples have neither a photographer nor `own`, and
+  // must stay labelled.
   photo?: { credit: string; source: string }
+  // The team's own garment, photographed on a phone at home.
+  own?: boolean
 }
 
-// Photos of real garments under the Unsplash licence. Backgrounds and brand labels were removed.
+// The team's own polo, then real garments under the Unsplash licence. Backgrounds and brand
+// labels were removed from every photo.
 export const realGarments: TryOnGarment[] = [
+  {
+    id: 'navy-zip-polo',
+    name: 'Navy Zip Polo',
+    alt: 'Navy short-sleeve polo shirt with a silver half zip and a ribbed texture',
+    category: 'top',
+    own: true,
+  },
   {
     id: 'collar-blouse',
     name: 'Cream scallop-collar blouse',

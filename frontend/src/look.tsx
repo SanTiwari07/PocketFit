@@ -79,6 +79,10 @@ export function Look({ garment }: { garment: TryOnGarment }) {
                 </a>
                 . Background and labels removed.
               </small>
+            ) : garment.own ? (
+              <small>
+                Our own garment, photographed on a phone. Background and labels removed.
+              </small>
             ) : (
               <small>AI-generated sample. This is not a real product.</small>
             )}
